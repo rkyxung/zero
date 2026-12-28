@@ -1,0 +1,117 @@
+@use 'tokens' as *; // 공통 토큰 (vw/vh 함수, 색 변수)
+
+// =====================================================
+// 푸터 (피그마 footer_designer 121:8545 / footer_developer 124:8754, 1920 × 120)
+// =====================================================
+
+.footer { // 푸터 전체
+  position: relative; // 안쪽 글자·선 배치 기준
+  width: 100%; // 화면 너비
+  height: vh(200); // 피그마 높이 120px
+  overflow: hidden; // 밖으로 나가는 선 숨김
+} // 푸터 끝
+
+.footer--designer { // 디자이너 푸터
+  overflow: visible; // 세로선이 위로 올라가 컨택트 아래 기준선까지 이어지도록
+  background: $paper; // 배경 #F2F2F2
+  color: #000; // 검정 글자
+  font-family: var(--font-designer); // SUIT
+} // 디자이너 푸터 끝
+
+.footer--developer { // 개발자 푸터
+  background: $ink; // 배경 #16171A
+  color: $paper; // 글자 #F2F2F2
+  font-family: var(--font-developer); // JetBrains Mono
+} // 개발자 푸터 끝
+
+.footer p { // 푸터 안 글자 공통
+  margin: 0; // 기본 여백 제거
+  line-height: normal; // 피그마 leading normal
+  white-space: nowrap; // 줄바꿈 방지
+} // 글자 공통 끝
+
+.footer__logo { // 왼쪽 위 ZERO 로고
+  position: absolute; // 푸터 기준 배치
+  left: vw(40); // x 40px
+  top: vh(8); // y 13px
+  font-size: vw(24); // 24px
+  font-weight: 700; // Bold
+} // 로고 끝
+
+.footer__sub { // 로고 아래 부제
+  position: absolute; // 푸터 기준 배치
+  left: vw(40); // x 40px
+  top: vh(46); // y 46px
+  font-size: vw(16); // 16px
+  font-weight: 500; // Medium
+} // 부제 끝
+
+.footer__nav { // 오른쪽 섹션 메뉴 (x 920 ~ 1880, 240px 칸 4개)
+  position: absolute; // 푸터 기준 배치
+  left: vw(920); // 첫 칸 시작 x 920px
+  top: 0; // 푸터 맨 위에 붙음
+  display: grid; // 칸 나누기
+  grid-template-columns: repeat(4, vw(240)); // 240px 칸 4개
+  height: vh(56); // 세로선 길이 56px
+} // 메뉴 끝
+
+.footer__item { // 메뉴 항목 하나
+  padding-top: vh(8); // 글자 y 17px
+  color: inherit; // 푸터 글자색
+  font-size: vw(18); // 18px
+  font-weight: 700; // Bold
+  line-height: normal; // 피그마 leading normal
+  text-align: center; // 칸 가운데
+  text-decoration: none; // 링크 밑줄 제거
+  white-space: nowrap; // 줄바꿈 방지
+  transition: color 0.2s; // 색 바뀜 부드럽게
+} // 항목 끝
+
+.footer--designer .footer__nav { // 디자이너 메뉴: 컨택트 아래 가로 기준선(y 1040)에서부터 시작 → 컨택트와 이어짐
+  top: vh(-40); // 푸터 위 40px (컨택트 아래 기준선 자리)
+  left: auto; // 왼쪽 기준 대신 오른쪽 원점 기준
+  right: calc(#{vw($grid-origin)} + #{vw(2)}); // 오른쪽 원점 x 1880에서 시작 (3px 세로선이 긴 눈금 위에 오도록 3px 안쪽)
+  grid-template-columns: repeat(4, $cell-w * 3); // 인덱스 하나 = 긴 눈금 3칸 (그리드 3칸)
+  height: vh(90); // 기준선부터 푸터 y 56까지
+} // 디자이너 메뉴 끝
+
+.footer--designer .footer__item { // 디자이너 항목
+  padding-top: vh(42); // 글자 y 17px (위로 올린 40px만큼 더함)
+  border-left: vw(3) solid $tick-long; // 칸 왼쪽 세로선 (긴 눈금 3칸마다, 컨택트 기준선과 같은 #393939)
+} // 디자이너 항목 끝
+
+.footer--developer .footer__item { // 개발자 항목
+  padding-top: vh(15); // 글자 y 15px
+} // 개발자 항목 끝
+
+.footer--developer .footer__item + .footer__item { // 개발자 두 번째 항목부터
+  border-left: 1px solid rgba($paper, 0.4); // 칸 사이 세로선 (x 1160 / 1400 / 1640, 1px #F2F2F2 40%)
+} // 개발자 세로선 끝
+
+.footer__item:hover, // 항목에 올렸을 때
+.footer__item:focus-visible { // 키보드로 왔을 때
+  color: $blue; // 포인트 컬러
+} // 항목 강조 끝
+
+.footer__edge { // 디자이너 오른쪽 끝 굵은 세로선
+  position: absolute; // 푸터 기준 배치
+  margin-bottom: vh(147); // 푸터 아래 56px (푸터 높이만큼 위로 올림)
+  right: vw(40); // 컨택트 오른쪽 세로 기준선과 같은 자리 (x 1877 ~ 1880) → 위아래로 이어짐
+  top: 0; // 맨 위부터
+  bottom: 0; // 맨 아래까지
+  width: vw(3); // 굵기 3px (컨택트 기준선과 같음)
+  background: $tick-long; // 컨택트 기준선과 같은 색 #393939
+} // 굵은 세로선 끝
+
+.footer__copy { // 아래 가운데 저작권
+  position: absolute; // 푸터 기준 배치
+  left: vw(920); // 가운데 x 920px
+  top: vh(145); // y 76px
+  transform: translateX(-50%); // 가운데 정렬
+  font-size: vw(16); // 16px
+  font-weight: 500; // Medium
+} // 저작권 끝
+
+.footer--developer .footer__copy { // 개발자 저작권
+  color: #6A9955; // 주석 초록색
+} // 개발자 저작권 끝

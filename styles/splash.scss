@@ -1,0 +1,404 @@
+@use 'tokens' as *; // 공통 함수(vw, vh)·색·그리드 값 불러오기 (styles/_tokens.scss)
+
+// =====================================================
+// 스플래시 (인트로) — pages/Splash.jsx
+// 단계(phase)는 .splash에 붙는 클래스로 바뀜:
+//   디자이너: is-start → is-inf → is-split → is-paren → is-axes → is-move → is-land
+//   개발자:   is-start → is-inf → is-shrink → is-spread → is-out → is-reveal
+// ∞는 펜으로 그리듯(원 둘레를 따라 가려진 부분이 걷힘) 나타남
+// =====================================================
+
+@property --sweep { // 원이 그려진 각도 (0deg → 360deg, 애니메이션 되도록 등록)
+  syntax: '<angle>'; // 각도 값
+  inherits: false; // 원마다 따로
+  initial-value: 0deg; // 처음엔 안 그려짐
+} // --sweep 끝
+
+$ease: cubic-bezier(0.65, 0, 0.35, 1); // 와이어프레임과 같은 움직임 곡선
+
+// ----- 전체 영역 + 단계별 값(CSS 변수) -----
+.splash { // 스플래시 전체 (히어로 위를 덮음)
+  position: fixed; // 화면에 고정 (스크롤과 무관)
+  inset: 0; // 화면 전체를 덮음
+  z-index: 100; // 히어로보다 위
+  cursor: pointer; // 클릭하면 건너뛸 수 있다는 표시
+  --ring-w: #{vw(96)}; // 원 너비 96px (∞의 한쪽 원)
+  --ring-h: #{vw(96)}; // 원 높이 96px
+  --ring-bw: #{vw(11)}; // 원 테두리 두께 11px
+  --ring-dx: #{vw(43)}; // 두 원이 가운데에서 떨어진 거리 43px (겹쳐서 ∞ 모양)
+  --ring-opacity: 1; // 원 투명도
+  --ring-scale: 1; // 원 크기 배율
+  --punct-opacity: 0; // 괄호·쉼표 투명도 (처음엔 숨김)
+  --punct-y: #{vw(24)}; // 괄호·쉼표가 아래에서 올라오는 거리
+} // .splash 끝
+
+.splash--designer { // 디자이너 스플래시
+  --bg: #{$paper}; // 배경색 #efefef
+  --ink: #000; // 원·괄호 색 검정
+} // .splash--designer 끝
+
+.splash--developer { // 개발자 스플래시
+  --bg: #{$ink}; // 배경색 #16171A
+  --ink: #{$white}; // 원 색 #fbfbfb
+} // .splash--developer 끝
+
+.splash.is-start { // 0초: 시작 직전
+  --ring-opacity: 0; // 원 숨김
+  --ring-scale: 0.85; // 살짝 작게 (나타날 때 커지는 효과)
+} // .splash.is-start 끝
+
+// 디자이너 1.1초~: 두 원이 세로로 긴 타원(숫자 0 모양)이 되며 벌어짐
+.splash.is-split, // split 단계
+.splash.is-paren, // paren 단계도 같은 모양 유지
+.splash.is-axes, // axes 단계도 같은 모양 유지
+.splash.is-move, // move 단계도 같은 모양 유지
+.splash.is-land { // land 단계도 같은 모양 유지
+  --ring-w: #{vw(66)}; // 타원 너비 66px
+  --ring-h: #{vw(92)}; // 타원 높이 92px
+  --ring-dx: #{vw(66)}; // 가운데에서 66px씩 벌어짐
+} // 타원 단계 끝
+
+.splash.is-paren, // 디자이너 2.0초~: 괄호와 쉼표가 올라오며 (0, 0) 완성
+.splash.is-axes, // axes 단계에서도 계속 보임
+.splash.is-move, // move 단계에서도 계속 보임
+.splash.is-land { // land 단계에서도 계속 보임
+  --punct-opacity: 1; // 괄호·쉼표 보이기
+  --punct-y: 0px; // 제자리
+} // 괄호 단계 끝
+
+.splash--designer.is-move, // 디자이너 3.95초~: 히어로의 (0, 0) 라벨 색으로
+.splash--designer.is-land { // 도착한 뒤에도 같은 색
+  --ink: rgba(0, 0, 0, 0.6); // 검정 60% (hero__origin과 같은 색)
+} // .splash--designer.is-move 끝
+
+// 개발자 1.1초~: 두 원이 점 그리드의 점 크기로 줄어듦
+.splash.is-shrink, // shrink 단계
+.splash.is-spread, // spread 단계도 점 유지
+.splash.is-out, // out 단계도 점 유지
+.splash.is-reveal { // reveal 단계도 점 유지
+  --ring-w: #{vw(4)}; // 점 지름 4px (그리드 점과 같은 크기)
+  --ring-h: #{vw(4)}; // 점 지름 4px
+  --ring-bw: #{vw(2)}; // 테두리 2px (속이 꽉 찬 점)
+  --ring-dx: #{vw(40)}; // 가운데에서 40px씩 → 두 점 사이 80px (히어로 점 그리드 한 칸과 같음)
+  --ink: #{$dot-color}; // 그리드 점과 같은 색
+} // 점 단계 끝
+
+.splash--developer.is-shrink .splash__mark, // 개발자 점 단계: 두 점이 히어로 점 그리드의 점 자리에 앉도록 기준점 이동
+.splash--developer.is-spread .splash__mark, // spread 단계도 같은 자리
+.splash--developer.is-out .splash__mark, // out 단계도 같은 자리
+.splash--developer.is-reveal .splash__mark { // reveal 단계도 같은 자리
+  left: vw(961); // 두 점 가운데 x (그리드 점 921 · 1001의 가운데, 점 x = 41 + 80px마다)
+  top: vh(521); // 화면 가운데(540)에서 가장 가까운 그리드 점 줄 (점 y = 41 + 80px마다)
+} // 개발자 점 자리 끝
+
+// ----- 배경 -----
+.splash__bg { // 스플래시 배경 (히어로를 가림)
+  position: absolute; // .splash 안에서 꽉 채움
+  inset: 0; // 전체 덮기
+  background: var(--bg); // 모드별 배경색
+  transition: opacity 0.8s ease; // 사라질 때 0.8초 페이드
+} // .splash__bg 끝
+
+.splash--designer.is-land .splash__bg { // 디자이너 4.85초: (0, 0)이 로고 자리에 도착한 뒤에야 배경이 투명해지며 히어로 요소들이 페이드 인
+  opacity: 0; // 투명하게 (0.8초 페이드, 히어로 배경색과 같아서 화면이 바뀌는 느낌 없이 히어로 내용만 나타남)
+} // 디자이너 배경 사라짐 끝
+
+.splash.is-reveal .splash__bg { // 개발자 3.4초: 터미널 문구가 다 사라진 뒤 배경 사라지며 히어로가 드러남 (점 그리드는 히어로와 같아서 이어져 보임)
+  opacity: 0; // 투명하게
+} // 배경 사라짐 끝
+
+// ----- 개발자: 가운데에서 퍼지는 점 그리드 -----
+.splash__dots { // 점 그리드 레이어
+  position: absolute; // 배경 위에 꽉 채움
+  inset: 0; // 전체 덮기
+  @include dot-grid; // 히어로와 똑같은 점 그리드 (_tokens.scss)
+  clip-path: circle(0% at 50% 50%); // 처음엔 가운데 크기 0 원 안에만 보임 (= 안 보임)
+  transition: clip-path 1.1s cubic-bezier(0.4, 0, 0.2, 1); // 1.1초 동안 원이 커지며 퍼짐
+} // .splash__dots 끝
+
+.splash--designer .splash__dots { // 디자이너에는 점 그리드 없음
+  display: none; // 숨김
+} // .splash--designer .splash__dots 끝
+
+.splash.is-spread .splash__dots, // 개발자 1.9초~: 점 그리드 퍼지기 시작
+.splash.is-out .splash__dots, // out 단계에서도 다 퍼진 상태 유지
+.splash.is-reveal .splash__dots { // reveal 단계에서도 다 퍼진 상태 유지
+  clip-path: circle(150% at 50% 50%); // 화면보다 크게 → 화면 전체에 점이 보임
+} // 점 퍼짐 끝
+
+// ----- 가운데 마크 (∞ → (0, 0) 또는 점 두 개) -----
+.splash__mark { // 원·괄호를 담는 기준점 (크기 0인 점)
+  position: absolute; // 화면 기준 배치
+  left: 50%; // 화면 가로 가운데
+  top: 50%; // 화면 세로 가운데
+  width: 0; // 크기 없는 기준점
+  height: 0; // 크기 없는 기준점
+  font-family: var(--font-designer); // 괄호·쉼표 폰트 (히어로 (0, 0)과 같은 SUIT)
+  font-weight: 700; // SUIT Bold (히어로 라벨과 같은 굵기)
+  transition: left 0.9s $ease, top 0.9s $ease, transform 0.9s $ease, opacity 0.4s ease; // 왼쪽 위로 날아가는 움직임 + 도착 후 사라짐
+} // .splash__mark 끝
+
+.splash.is-move .splash__mark, // 디자이너 3.95초~: 줄자가 다 그어진 뒤 (0, 0)이 히어로 라벨 자리로 이동
+.splash.is-land .splash__mark { // 도착한 뒤에도 그 자리 유지 (아래 규칙에서 진짜 좌표 라벨과 교대로 사라짐)
+  left: vw(87.5); // 지금 좌표 라벨(.nav-coord--designer, x 47 ~ 127)의 가운데 x
+  top: vh(66); // 좌표 라벨(y 45 ~ 86)의 가운데 y
+  transform: scale(0.265); // 두 0 사이 거리·괄호 위치가 좌표 라벨 (0, 0)과 겹치는 크기
+} // .splash.is-move .splash__mark 끝
+
+.splash.is-land .splash__mark { // 도착: 진짜 좌표 라벨(nav.scss, 0.4초 페이드 인)과 같은 자리에서 교대로 사라짐
+  opacity: 0; // 0.4초 동안 투명
+} // 도착 사라짐 끝
+
+.splash__ring { // ∞를 이루는 원 하나
+  position: absolute; // 기준점(.splash__mark) 기준 배치
+  left: 0; // 기준점 위치
+  top: 0; // 기준점 위치
+  width: var(--ring-w); // 단계별 너비
+  height: var(--ring-h); // 단계별 높이
+  box-sizing: border-box; // 테두리를 크기 안에 포함
+  border: var(--ring-bw) solid var(--ink); // 단계별 두께·색의 테두리
+  border-radius: 50%; // 원 (너비 ≠ 높이면 타원)
+  opacity: var(--ring-opacity); // 단계별 투명도
+  transform: translate(-50%, -50%) translateX(calc(var(--dir) * var(--ring-dx))) scale(var(--ring-scale)); // 가운데 정렬 후 왼쪽/오른쪽으로 이동
+  transition: width 0.7s $ease, height 0.7s $ease, transform 0.7s $ease, border-width 0.7s, border-color 0.7s, opacity 0.5s; // 모양이 부드럽게 바뀜
+  mask-image: var(--draw); // 그려진 부분만 보이게 (펜으로 그리는 효과)
+} // .splash__ring 끝
+
+.splash:not(.is-start) .splash__ring { // 시작 뒤로 계속: 원이 둘레를 따라 그려짐 (단계가 바뀌어도 이어짐)
+  animation: splash-draw 0.55s cubic-bezier(0.42, 0, 1, 1) both; // 왼쪽 원: 0.55초 동안 360°, 점점 빨라지며 가운데로 들어옴 (끝 속도를 오른쪽 시작 속도와 맞춤)
+} // 그리기 끝
+
+.splash:not(.is-start) .splash__ring--right { // 오른쪽 원은 왼쪽 원이 끝나는 순간 이어서 (눕힌 8을 한 붓에 쓰듯)
+  animation-timing-function: cubic-bezier(0, 0, 0.58, 1); // 왼쪽이 끝난 속도 그대로 출발해 점점 느려지며 마무리 (가운데에서 멈칫하지 않음)
+  animation-delay: 0.55s; // 왼쪽 원이 다 그려진 순간 시작 (겹치지도 끊기지도 않게)
+} // 오른쪽 원 끝
+
+@keyframes splash-draw { // 원 그리기
+  to { --sweep: 360deg; } // 한 바퀴 다 그림
+} // 그리기 끝
+
+.splash__ring--left { // 왼쪽 원
+  --dir: -1; // 왼쪽으로 이동
+  --draw: conic-gradient(from 90deg, #000 var(--sweep), transparent 0); // 두 원이 만나는 오른쪽 점에서 시작해 시계 방향으로 그려짐
+} // .splash__ring--left 끝
+
+.splash__ring--right { // 오른쪽 원
+  --dir: 1; // 오른쪽으로 이동
+  --draw: conic-gradient(from 270deg, transparent calc(360deg - var(--sweep)), #000 0); // 만나는 왼쪽 점에서 시작해 반시계 방향으로 이어 그려짐 (∞ 한 붓)
+} // .splash__ring--right 끝
+
+.splash__punct { // 괄호·쉼표 공통
+  position: absolute; // 기준점 기준 배치
+  font-size: vw(128); // 128px (라벨 32px의 4배, 이동하며 0.25배로 줄어듦)
+  line-height: 1; // 글자 높이 = 글자 크기
+  color: var(--ink); // 단계별 색
+  opacity: var(--punct-opacity); // 단계별 투명도
+  transform: translate(-50%, -50%) translateY(var(--punct-y)); // 글자 가운데를 기준점에 맞춤 + 아래에서 올라옴
+  transition: opacity 0.6s ease, color 0.6s, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); // 부드럽게 올라오며 나타남
+} // .splash__punct 끝
+
+.splash__punct--comma { // 쉼표는 괄호보다 살짝 늦게
+  transition-delay: 0.08s; // 0.08초 늦게
+} // 쉼표 끝
+
+.splash__punct--close { // 닫는 괄호는 가장 늦게
+  transition-delay: 0.16s; // 0.16초 늦게
+} // 닫는 괄호 끝
+
+.splash__punct--open { // 여는 괄호 (
+  left: vw(-130); // 가운데에서 왼쪽 130px
+  top: vw(-6); // 살짝 위로 6px
+} // .splash__punct--open 끝
+
+.splash__punct--comma { // 쉼표 ,
+  left: vw(-15); // 두 0 사이, 가운데에서 왼쪽 15px
+  top: vw(23); // 아래로 23px (글자 아래쪽에 붙는 쉼표 위치)
+} // .splash__punct--comma 끝
+
+.splash__punct--close { // 닫는 괄호 )
+  left: vw(130); // 가운데에서 오른쪽 130px
+  top: vw(-6); // 살짝 위로 6px
+} // .splash__punct--close 끝
+
+// ----- 디자이너: 원점을 지나는 x·y 축 -----
+.splash__axes { // 축 묶음 (화면 전체)
+  position: absolute; // 화면 기준
+  inset: 0; // 꽉 채움
+  pointer-events: none; // 클릭 방해 없음
+  transition: opacity 0.5s ease; // 사라질 때 부드럽게
+} // 축 묶음 끝
+
+.splash.is-move .splash__axis-name, // (0, 0)이 날아갈 때 축 이름만 사라짐 (선은 히어로 기준선과 같은 자리라 그대로 이어짐)
+.splash.is-land .splash__axis-name { // 도착한 뒤에도 숨김
+  opacity: 0; // 투명
+  transition-delay: 0s; // 바로 사라지기 시작
+} // 축 이름 사라짐 끝
+
+.splash__axis { // 축 선 하나 (히어로 기준선 .hero__axis-x / -y와 같은 자리·두께·색)
+  position: absolute; // 화면 기준
+  background: $tick-long; // 히어로 기준선과 같은 #393939
+  transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1); // 한쪽 끝에서 반대쪽 끝으로 그어짐
+} // 축 선 끝
+
+.splash__axis--x { // 가로축 (히어로 위쪽 기준선 자리)
+  left: 0; // 왼쪽 끝부터
+  width: 100%; // 오른쪽 끝까지
+  top: vh(40); // 히어로 가로 기준선과 같은 y
+  height: vh(3); // 두께 3px (히어로와 같음)
+  transform: scaleX(0); // 처음엔 길이 0
+  transform-origin: left; // 왼쪽에서 오른쪽으로 그어짐
+} // 가로축 끝
+
+.splash__axis--y { // 세로축 (히어로 왼쪽 기준선 자리)
+  top: 0; // 위 끝부터
+  height: 100%; // 아래 끝까지
+  left: vw(40); // 히어로 세로 기준선과 같은 x
+  width: vw(3); // 두께 3px (히어로와 같음)
+  transform: scaleY(0); // 처음엔 길이 0
+  transform-origin: top; // 위에서 아래로 그어짐
+  transition-delay: 0.12s; // 가로축보다 살짝 늦게
+} // 세로축 끝
+
+.splash.is-axes .splash__axis, // 디자이너 2.7초~: (0, 0)이 완성된 뒤에야 줄자 기준선이 그어짐
+.splash.is-move .splash__axis, // 이동 중에도 그어진 상태 유지
+.splash.is-land .splash__axis { // 도착한 뒤에도 유지
+  transform: none; // 원래 길이
+} // 축 뻗음 끝
+
+.splash__axis-name { // 축 이름 x, y
+  position: absolute; // 화면 기준
+  font-family: var(--font-designer); // SUIT (디자이너 폰트 통일)
+  font-size: vw(16); // 16px
+  color: rgba(0, 0, 0, 0.45); // 흐린 검정
+  opacity: 0; // 처음엔 숨김
+  transition: opacity 0.5s ease 0.8s; // 축이 다 뻗은 뒤 나타남
+} // 축 이름 끝
+
+.splash__axis-name--x { // x (가로축 오른쪽 끝)
+  right: vw(40); // 오른쪽 40px
+  top: vh(53); // 가로축(40 + 두께 3) 아래 10px
+} // x 끝
+
+.splash__axis-name--y { // y (세로축 아래 끝)
+  left: vw(55); // 세로축(40 + 두께 3) 오른쪽 12px
+  bottom: vh(40); // 아래 40px
+} // y 끝
+
+.splash.is-axes .splash__axis-name { // 줄자가 그어질 때: 축 이름 보임 (0.8초 늦게)
+  opacity: 1; // 보임
+} // 축 이름 보임 끝
+
+// ----- 모서리 글자 (디자이너 프레임 이름·크기, 공통 로딩 퍼센트) -----
+.splash__meta { // 모서리 글자 공통
+  position: absolute; // 화면 기준
+  margin: 0; // 기본 여백 제거
+  font-size: vw(14); // 14px
+  letter-spacing: 0.04em; // 살짝 넓은 자간
+  color: var(--meta, rgba(0, 0, 0, 0.55)); // 흐린 글자 (모드별)
+  opacity: 0; // 처음엔 숨김
+  transform: translateY(#{vh(8)}); // 살짝 아래
+  transition: opacity 0.6s ease 0.2s, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s; // 올라오며 나타남
+} // 모서리 글자 끝
+
+.splash--designer .splash__meta { // 디자이너 글자
+  font-family: var(--font-designer); // SUIT (디자이너 폰트 통일)
+} // 디자이너 글자 끝
+
+.splash--developer .splash__meta { // 개발자 글자
+  --meta: #{rgba($white, 0.45)}; // 흐린 흰색
+  font-family: var(--font-developer); // JetBrains
+} // 개발자 글자 끝
+
+.splash:not(.is-start) .splash__meta { // 시작 뒤: 보임
+  opacity: 1; // 보임
+  transform: none; // 제자리
+} // 보임 끝
+
+.splash.is-move .splash__meta, // 디자이너: (0, 0)이 날아갈 때 사라짐
+.splash.is-land .splash__meta, // 도착한 뒤에도 숨김
+.splash.is-out .splash__meta, // 개발자 2.9초: 로딩 퍼센트 사라짐
+.splash.is-reveal .splash__meta { // 드러날 때도 숨김
+  opacity: 0; // 투명
+  transition-delay: 0s; // 바로
+} // 사라짐 끝
+
+.splash__meta--bl { // 왼쪽 아래
+  left: vw(40); // 왼쪽 40px
+  bottom: vh(40); // 아래 40px
+} // 왼쪽 아래 끝
+
+.splash__meta--br { // 오른쪽 아래 (로딩 퍼센트)
+  right: vw(40); // 오른쪽 40px
+  bottom: vh(40); // 아래 40px
+  display: flex; // 이름 + 숫자 가로로
+  align-items: baseline; // 글자 아랫선 맞춤
+  gap: vw(12); // 사이 12px
+} // 오른쪽 아래 끝
+
+.splash__pct { // 퍼센트 숫자
+  font-size: vw(28); // 28px
+  font-variant-numeric: tabular-nums; // 숫자 폭 고정 (흔들림 없음)
+  color: var(--ink); // 진한 색 (모드별)
+} // 퍼센트 끝
+
+.splash--developer .splash__pct { // 개발자 퍼센트
+  color: $blue; // 포인트 파랑
+} // 개발자 퍼센트 끝
+
+// ----- 개발자: 터미널 타이핑 -----
+.splash__term { // 터미널 묶음 (왼쪽 아래)
+  position: absolute; // 화면 기준
+  left: vw(46); // 왼쪽 46px (좌표 라벨과 같은 선)
+  bottom: vh(40); // 아래 40px
+  font-family: var(--font-developer); // JetBrains
+  font-size: vw(15); // 15px
+  line-height: 1.9; // 줄 간격
+  color: rgba($white, 0.6); // 흐린 흰색
+  transition: opacity 0.5s ease; // 사라질 때 부드럽게
+} // 터미널 끝
+
+.splash.is-out .splash__term, // 2.9초: 터미널 문구 사라짐 (0.5초, 다 사라진 뒤에 히어로 문구가 페이드 인)
+.splash.is-reveal .splash__term { // 드러날 때도 숨김
+  opacity: 0; // 투명
+} // 사라짐 끝
+
+.splash__term-line { // 한 줄
+  width: 0; // 처음엔 안 보임 (글자 수만큼 늘어남)
+  margin: 0; // 기본 여백 제거
+  overflow: hidden; // 넘친 글자 숨김
+  white-space: nowrap; // 한 줄
+} // 한 줄 끝
+
+.splash:not(.is-start) .splash__term-line { // 시작 뒤: 줄마다 한 글자씩 타이핑
+  animation: splash-type calc(var(--n) * 28ms) steps(var(--n)) both; // 글자 수만큼 끊어서
+  animation-delay: calc(var(--i) * 420ms + 100ms); // 줄마다 0.42초씩 늦게
+} // 타이핑 끝
+
+@keyframes splash-type { // 타이핑
+  to { width: calc(var(--n) * 1ch); } // 글자 수만큼 (고정폭 글꼴)
+} // 타이핑 끝
+
+.splash__term-line.is-ok { // 마지막 완료 줄
+  color: $blue; // 포인트 파랑
+} // 완료 줄 끝
+
+.splash__bar { // 화면 아래 진행 막대
+  position: absolute; // 화면 기준
+  left: 0; // 왼쪽 끝부터
+  right: 0; // 오른쪽 끝까지
+  bottom: 0; // 맨 아래
+  height: vh(3); // 3px
+  background: $blue; // 포인트 파랑
+  transform: scaleX(0); // 처음엔 0 (JSX가 퍼센트만큼 늘림)
+  transform-origin: left; // 왼쪽에서부터 참
+  transition: opacity 0.5s ease; // 사라질 때 부드럽게
+} // 진행 막대 끝
+
+.splash.is-out .splash__bar, // 2.9초: 진행 막대 사라짐
+.splash.is-reveal .splash__bar { // 드러날 때도 숨김
+  opacity: 0; // 투명
+} // 사라짐 끝
+
+.splash--developer .splash__punct { // 개발자는 괄호·쉼표를 쓰지 않음
+  display: none; // 아예 숨김 (처음 한 프레임에 쉼표가 비치지 않게)
+} // 개발자 괄호 끝

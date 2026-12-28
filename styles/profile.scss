@@ -1,0 +1,462 @@
+@use 'tokens' as *; // 공통 함수(vw, vh)·색 불러오기 (styles/_tokens.scss)
+
+$row-h: 103.33; // 표 한 줄 간격 (피그마 줄 위치 336 → 439 → 543 → 646)
+$line-h: 56; // 펼쳤을 때 항목 한 줄 높이
+$grad-light: rgba(234, 234, 234, 0.3); // 큰 글자 그라데이션 밝은 쪽 (피그마)
+$grad-blue: rgba(40, 73, 206, 0.3); // 큰 글자 그라데이션 파란 쪽 (피그마)
+
+// 큰 그라데이션 글자 하나를 피그마 Mask group대로 그리는 믹스인
+// $l, $t: 박스 왼쪽·위 / $w, $h: 박스 크기 / $deg: 그라데이션 각도 / $mask: 글자 모양 SVG
+// $mw, $mh: 글자 모양 크기 / $mx, $my: 박스 안에서 글자 모양 위치
+@mixin word($l, $t, $w, $h, $deg, $mask, $mw, $mh, $mx, $my) { // 큰 글자 박스
+  left: vw($l); // 박스 왼쪽
+  top: vh($t); // 박스 위
+  width: vw($w); // 박스 너비
+  height: vw($h); // 박스 높이 (글자 비율 유지를 위해 vw)
+  background: linear-gradient($deg, $grad-light 2.7016%, $grad-blue 94.179%); // 밝은 회색 → 파랑 그라데이션
+  mask-image: url($mask); // 글자 모양으로만 그라데이션이 보이게 자름
+  mask-size: vw($mw) vw($mh); // 글자 모양 크기
+  mask-position: vw($mx) vw($my); // 박스 안에서 글자 모양 위치
+} // word 믹스인 끝
+
+// =====================================================
+// 프로필 섹션 (pages/Profile.jsx) - 피그마 Profile_designer1 + 2 (1920 × 1080 화면 두 개)
+// 첫 번째 화면 요소는 피그마 Profile_designer1 좌표 (예전 1360 프레임보다 모두 79px 아래)
+// =====================================================
+
+.profile { // 섹션 전체
+  position: relative; // 안쪽 요소를 absolute로 배치하기 위한 기준
+  height: vh(2160); // 화면 두 개 높이 (1080 × 2)
+  overflow: clip; // 화면 밖으로 나간 큰 글자(FRONTEND 왼쪽) 숨김 (hidden이면 스크롤 스냅을 가로챔)
+} // .profile 끝
+
+.profile--designer { // 디자이너 프로필
+  background: $paper; // 배경 #F2F2F2
+  color: #000; // 기본 글자 검정
+  font-family: var(--font-designer); // 기본 폰트 SUIT (디자이너 폰트 통일)
+} // .profile--designer 끝
+
+.profile--developer { // 개발자 프로필
+  background: $ink; // 배경 #16171A
+  color: $paper; // 기본 글자 #F2F2F2
+  font-family: var(--font-developer); // 기본 폰트 JetBrains Mono
+} // .profile--developer 끝
+
+
+// ----- 큰 그라데이션 글자 -----
+.profile__word { // 큰 글자 공통
+  position: absolute; // 섹션 기준 배치
+  mask-repeat: no-repeat; // 글자 모양 한 번만
+  pointer-events: none; // 마우스 이벤트 방해하지 않음
+} // .profile__word 끝
+
+// 피그마에서 좌우 반전된 그라데이션은 각도를 거울처럼 바꿔서(360 - 각도) 같은 모양으로 그림
+.profile--designer .profile__word--1 { @include word(289, 184, 438, 207, 254.584deg, '../src/assets/masks/uiux.svg', 407.127, 126.45, 13.449, 34.434); } // UI/UX
+.profile--designer .profile__word--2 { @include word(1111, 727, 695, 207, 113.631deg, '../src/assets/masks/interactive.svg', 664.32, 78.133, 24.031, 65.022); } // INTERACTIVE
+.profile--developer .profile__word--1 { @include word(-21, 181, 749, 207, 244.755deg, '../src/assets/masks/frontend.svg', 716.23, 115.938, 13.604, 46.607); } // FRONTEND
+.profile--developer .profile__word--2 { @include word(973, 727, 852, 207, 118.208deg, '../src/assets/masks/interactive-dev.svg', 801.414, 98.716, 23.611, 57.836); } // {INTERACTIVE}
+
+// ----- 증명사진 -----
+.profile__photo { // 사진 + 라벨 묶음
+  position: absolute; // 섹션 기준 배치
+  left: vw(120); // 왼쪽 120px
+  top: vh(336); // 위에서 336px (피그마 Profile_designer1)
+  width: vw(321); // 사진 너비 321px
+  margin: 0; // figure 기본 여백 제거
+} // .profile__photo 끝
+
+.profile__photo img { // 사진
+  display: block; // 아래 빈틈 제거
+  width: 100%; // 묶음 너비 그대로
+  height: vw(413); // 사진 높이 413px (비율 유지를 위해 vw)
+  object-fit: cover; // 비율 유지하며 채움
+} // 사진 끝
+
+.profile__photo-label { // 사진 위 작은 라벨
+  position: absolute; // 사진 기준 배치
+  top: vw(-16); // 사진 위 16px (피그마 241 / 240)
+  font-size: vw(12); // 12px
+  font-weight: 300; // Light
+  letter-spacing: -0.04em; // 자간 -4%
+  line-height: normal; // 피그마와 같은 줄 높이
+  white-space: pre; // 공백 두 칸 유지
+} // 라벨 끝
+
+.profile--designer .profile__photo-label { // 디자이너 라벨 "Frame / zero · 520 x 670"
+  left: 0; // 사진 왼쪽에 맞춤
+  font-family: var(--font-designer); // SUIT Light
+  color: rgba(0, 0, 0, 0.8); // 검정 80%
+} // 디자이너 라벨 끝
+
+.profile--developer .profile__photo-label { // 개발자 라벨 <img ... />
+  left: vw(-8); // 사진보다 8px 왼쪽 (피그마 가운데 241.5)
+  color: rgba($paper, 0.8); // #F2F2F2 80%
+} // 개발자 라벨 끝
+
+// ----- 이름표 -----
+.profile__name { // 이름 상자
+  position: absolute; // 섹션 기준 배치
+  display: flex; // 글자 가운데 정렬
+  align-items: center; // 세로 가운데
+  justify-content: center; // 가로 가운데
+  height: vw(49); // 상자 높이 49px
+  margin: 0; // p 기본 여백 제거
+  font-size: vw(32); // 32px
+  line-height: 1; // 상자 높이로 정렬
+  white-space: pre; // 줄바꿈 방지 + "const name = " 사이 공백 유지 (flex 안에서 공백이 사라지지 않게)
+} // .profile__name 끝
+
+.profile--designer .profile__name { // 디자이너 "김가영" (사진 오른쪽 아래에 걸친 흰 상자)
+  left: vw(398); // 왼쪽 398px
+  top: vh(655); // 위에서 655px
+  width: vw(99); // 상자 너비 99px
+  background: $paper; // 배경 #F2F2F2
+} // 디자이너 이름 끝
+
+.profile--developer .profile__name { // 개발자 const name = "김가영";
+  left: vw(236); // 왼쪽 236px
+  top: vh(724); // 위에서 724px (디자이너와 같이 79px 내림)
+  width: vw(398); // 상자 너비 398px
+  background: $ink; // 배경 #16171A
+} // 개발자 이름 끝
+
+.profile__name-var { // 파란 변수 이름 name
+  color: $blue; // #2849CE
+} // 변수 이름 끝
+
+.profile__name-en { // 디자이너 영문 이름 "Kim gayoung"
+  position: absolute; // 섹션 기준 배치
+  left: vw(503); // 가운데 x 503px
+  top: vh(709); // 위에서 709px
+  transform: translateX(-50%); // 가운데 정렬
+  margin: 0; // p 기본 여백 제거
+  font-size: vw(18.02); // 18.02px
+  line-height: normal; // 피그마와 같은 줄 높이
+  color: rgba(0, 0, 0, 0.6); // 검정 60%
+  white-space: nowrap; // 줄바꿈 방지
+} // 영문 이름 끝
+
+// ----- 두 번째 화면: ABOUT 소개 (피그마 Profile_designer2) -----
+.profile__about { // 두 번째 화면 (안쪽 요소 좌표는 이 화면 기준)
+  position: absolute; // 섹션 기준 배치
+  left: 0; // 왼쪽 끝
+  top: vh(1080); // 첫 번째 화면 바로 아래
+  width: 100%; // 화면 너비
+  height: vh(1080); // 화면 하나 높이
+} // 두 번째 화면 끝
+
+.profile__about-title { // ABOUT 제목
+  position: absolute; // 섹션 기준 배치
+  left: vw(120); // 왼쪽 120px
+  top: vh(329); // 두 번째 화면 위에서 329px
+  margin: 0; // h2 기본 여백 제거
+  font-size: vw(24); // 24px
+  font-weight: 500; // Medium
+  line-height: normal; // 피그마와 같은 줄 높이
+} // ABOUT 끝
+
+.profile__about-ko { // 한국어 소개
+  position: absolute; // 섹션 기준 배치
+  left: vw(120); // 왼쪽 120px
+  top: vh(375); // 두 번째 화면 위에서 375px
+  margin: 0; // p 기본 여백 제거
+  font-size: vw(22); // 22px
+  line-height: 1.4; // 줄 높이 1.4배 (피그마)
+} // 한국어 끝
+
+.profile--developer .profile__about-ko { // 개발자 한국어 소개
+  letter-spacing: -0.05em; // 자간 -5% (피그마)
+} // 개발자 한국어 끝
+
+.profile__about-line, // 한국어 한 줄
+.scramble__line { // 영어 한 줄
+  display: block; // 줄마다 줄바꿈
+  white-space: pre; // 피그마 줄 그대로 (자동 줄바꿈 없음)
+} // 한 줄 끝
+
+.profile__about-en { // 영어 소개 (오른쪽 정렬, 타자 효과)
+  position: absolute; // 섹션 기준 배치
+  right: vw(120); // 오른쪽 끝 x 1800px
+  top: vh(700); // 두 번째 화면 위에서 700px
+  margin: 0; // p 기본 여백 제거
+  font-size: vw(22); // 22px
+  line-height: normal; // 피그마와 같은 줄 높이
+  text-align: right; // 오른쪽 정렬
+} // 영어 끝
+
+.profile--designer .profile__about-en { // 디자이너 영어
+  font-family: var(--font-designer); // SUIT Regular
+  color: rgba(0, 0, 0, 0.5); // 검정 50%
+} // 디자이너 영어 끝
+
+.profile--developer .profile__about-en { // 개발자 영어
+  color: rgba($paper, 0.5); // #F2F2F2 50%
+} // 개발자 영어 끝
+
+.scramble__noise { // 커서 앞 무작위 글자
+  color: $blue; // 파란색 (와이어프레임)
+} // 무작위 글자 끝
+
+// ----- 개발자 영어: 파란 블록이 덮였다가 걷히며 글자가 드러남 (components/Profile/BlockRevealText.jsx) -----
+$reveal-color: $blue; // 블록·드러나는 순간의 글자 색 (포인트 컬러 #2849CE)
+$reveal-dur: 1.8s; // 한 줄 블록이 덮였다 걷히는 시간 (0.9s → 1.2s, 조금 느리게)
+$reveal-gap: 0.2s; // 줄마다 시작이 늦어지는 간격 (0.12s → 0.16s, 같은 비율로 느리게)
+
+.reveal__line { // 줄 하나
+  display: block; // 줄마다 줄바꿈 (오른쪽 정렬은 문단을 따름)
+  white-space: pre; // 피그마 줄 그대로
+} // 줄 끝
+
+.reveal__inner { // 글자 폭만큼의 상자 (블록 위치 기준)
+  position: relative; // 블록(::after) 배치 기준
+  display: inline-block; // 글자 폭만큼만
+  opacity: 0; // 시작 전에는 글자 숨김
+} // 안쪽 상자 끝
+
+.reveal__inner::after { // 파란 블록
+  content: ''; // 가상 요소를 만들기 위해 필요 (파란 블록)
+  position: absolute; // 글자 위에 겹침
+  inset: vw(-2) vw(-4); // 글자보다 살짝 크게 (캡처처럼 글자 위까지 덮음)
+  background: $reveal-color; // 포인트 파랑
+  transform: scaleX(0); // 처음에는 폭 0
+  transform-origin: left; // 왼쪽에서 자라남
+} // 블록 끝
+
+.reveal.is-in .reveal__inner { // 시작한 뒤 글자
+  animation: // 두 단계
+    reveal-show 0s linear calc(var(--i) * #{$reveal-gap} + #{$reveal-dur * 0.5}) forwards, // 블록이 다 덮은 순간 글자 나타남
+    reveal-color 0.6s ease calc(var(--i) * #{$reveal-gap} + #{$reveal-dur}) backwards; // 블록이 걷힌 뒤 파랑 → 원래 색
+} // 시작한 글자 끝
+
+.reveal.is-in .reveal__inner::after { // 시작한 뒤 블록
+  animation: reveal-block $reveal-dur cubic-bezier(0.65, 0, 0.35, 1) calc(var(--i) * #{$reveal-gap}) both; // 위 줄부터 차례로
+} // 시작한 블록 끝
+
+@keyframes reveal-block { // 블록: 왼쪽에서 자라서 다 덮은 뒤, 왼쪽부터 걷힘
+  0% { transform: scaleX(0); transform-origin: left; } // 폭 0, 왼쪽 기준
+  50% { transform: scaleX(1); transform-origin: left; } // 줄 전체를 덮음
+  50.01% { transform: scaleX(1); transform-origin: right; } // 기준을 오른쪽으로 바꿈
+  100% { transform: scaleX(0); transform-origin: right; } // 오른쪽으로 줄어들며 글자가 드러남
+} // 블록 움직임 끝
+
+@keyframes reveal-show { // 글자 나타남
+  to { opacity: 1; } // 보임
+} // 나타남 끝
+
+@keyframes reveal-color { // 드러나는 순간 파랑에서 원래 색으로
+  from { color: $reveal-color; } // 파랑에서 시작 (끝 색은 문단 색 #F2F2F2 50%)
+} // 색 끝
+
+@media (prefers-reduced-motion: reduce) { // 애니메이션 줄이기 설정이면
+  .reveal__inner { opacity: 1; animation: none !important; } // 글자 바로 보임
+  .reveal__inner::after { display: none; } // 블록 없음
+} // 애니메이션 줄이기 끝
+
+.scramble__rest { // 아직 안 드러난 글자
+  visibility: hidden; // 자리만 차지하고 안 보임
+} // 안 드러난 글자 끝
+
+// =====================================================
+// 오른쪽 표 (components/Profile/ProfileRows.jsx)
+// =====================================================
+
+.prows { // 표 전체
+  position: absolute; // 섹션 기준 배치
+  left: vw(687); // 왼쪽 687px
+  top: vh(336); // 위에서 336px (피그마 Profile_designer1)
+  width: vw(1113); // 너비 1113px (오른쪽 끝 1800)
+  --line: #000; // 줄 아래 선 색 (디자이너 검정)
+  --dim: rgba(0, 0, 0, 0.3); // 흐려진 줄 색 (피그마 hover 시안 #0000004D)
+  --hot: #{$blue}; // 올린 줄 제목 색 (피그마 #2849CE)
+  --date: rgba(0, 0, 0, 0.6); // 날짜 색 (검정 60%)
+} // .prows 끝
+
+.profile--developer .prows { // 개발자 표 색
+  --line: #{$paper}; // 줄 아래 선 #F2F2F2
+  --dim: #{rgba($paper, 0.3)}; // 흐려진 줄 색
+  --hot: #{$blue}; // 올린 줄 제목 색 (피그마 #2849CE, 디자이너와 같음)
+  --date: #{rgba($paper, 0.6)}; // 날짜 색 (#F2F2F299)
+} // 개발자 표 색 끝
+
+.prow { // 표 한 줄
+  position: absolute; // 표 기준 배치 (펼칠 때 위로 이동)
+  left: 0; // 왼쪽 끝
+  right: 0; // 오른쪽 끝
+  top: calc(var(--i) * #{vh($row-h)}); // 몇 번째 줄인지에 따라 위치
+  height: vh(103); // 줄 높이 103px
+  box-sizing: border-box; // 아래 선을 높이 안에 포함
+  border-bottom: 1px solid var(--line); // 아래 선 1px
+  transition: top 0.5s cubic-bezier(0.22, 1, 0.36, 1), height 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s, color 0.25s, border-color 0.25s; // 펼침(부드럽게 멈추는 곡선)·흐려짐 움직임
+} // .prow 끝
+
+.prow:last-child { // 마지막 줄 (Skills)
+  border-bottom-color: transparent; // 피그마처럼 아래 선 없음
+} // 마지막 줄 끝
+
+.prow__title { // 줄 제목 버튼 (줄 위쪽 103px 전체가 눌림)
+  position: absolute; // 줄 기준 배치
+  left: 0; // 왼쪽 끝
+  right: 0; // 오른쪽 끝 (줄 전체를 눌러도 펼쳐짐)
+  top: 0; // 위쪽
+  height: vh(103); // 한 줄 높이
+  display: flex; // 글자 세로 가운데
+  align-items: center; // 세로 가운데
+  padding: 0; // 버튼 기본 여백 제거
+  border: none; // 버튼 기본 테두리 제거
+  background: none; // 버튼 기본 배경 제거
+  color: inherit; // 줄 글자색 따라감
+  font: inherit; // 섹션 폰트 따라감
+  font-size: vw(32); // 32px
+  font-weight: 500; // Medium
+  line-height: normal; // 피그마와 같은 줄 높이
+  text-align: left; // 왼쪽 정렬
+  white-space: pre; // 공백 유지
+  cursor: pointer; // 손가락 커서
+  transition: color 0.25s; // 제목 색 부드럽게
+} // .prow__title 끝
+
+.prow__title-text { // 제목 글자 (올리면 오른쪽으로 살짝 밀림)
+  display: inline-block; // 움직일 수 있게
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); // 부드럽게 멈추는 곡선
+} // 제목 글자 끝
+
+.prow.is-hover .prow__title-text, // 올린 줄 제목 글자
+.prow.is-open .prow__title-text { // 펼친 줄 제목 글자
+  transform: translateX(#{vw(8)}); // 오른쪽으로 8px
+} // 밀린 제목 끝
+
+.profile--designer .prow__title { // 디자이너 제목
+  font-family: var(--font-designer); // SUIT Medium
+} // 디자이너 제목 끝
+
+.prow__ticker { // 접혀 있을 때 항목 창 (한 줄 높이)
+  position: absolute; // 줄 기준 배치
+  right: vw(2); // 오른쪽 끝 x 1798
+  top: 0; // 위쪽
+  height: vh(103); // 한 줄만 보이는 창
+  overflow: hidden; // 창 밖 항목 숨김
+  pointer-events: none; // 제목 버튼이 클릭을 받도록
+  transition: opacity 0.3s; // 펼칠 때 사라짐
+} // .prow__ticker 끝
+
+.prow__track { // 티커 항목 목록
+  margin: 0; // ul 기본 여백 제거
+  padding: 0; // ul 기본 여백 제거
+  list-style: none; // 목록 점 제거 (위로 넘기는 움직임은 ProfileRows.jsx의 GSAP)
+} // .prow__track 끝
+
+.prow__line { // 항목 한 줄 (이름 + 날짜/아이콘, 오른쪽 정렬)
+  display: flex; // 가로 배치
+  align-items: center; // 세로 가운데
+  justify-content: flex-end; // 오른쪽 정렬
+  gap: vw(12); // 이름과 날짜 사이 12px
+  white-space: nowrap; // 줄바꿈 방지
+} // .prow__line 끝
+
+.prow__track .prow__line { // 티커 항목
+  height: vh(103); // 창 높이와 같음
+} // 티커 항목 끝
+
+.prow__name { // 항목 이름
+  font-family: inherit; // 모드 폰트 그대로 (디자이너 SUIT / 개발자 JetBrains Mono)
+  font-size: vw(24); // 24px
+  line-height: normal; // 피그마와 같은 줄 높이
+} // 이름 끝
+
+.prow__date { // 날짜
+  font-family: inherit; // 모드 폰트 그대로 (디자이너 SUIT / 개발자 JetBrains Mono)
+  font-size: vw(16); // 16px
+  line-height: normal; // 피그마와 같은 줄 높이
+  color: var(--date); // 60% 색
+  transition: color 0.25s; // 흐려질 때 부드럽게
+} // 날짜 끝
+
+.prow__icon { // 피그마 아이콘
+  width: vw(26); // 26px
+  height: vw(39); // 39px
+  margin-left: vw(8); // 이름과 20px 떨어지게 (12 + 8)
+  transition: opacity 0.25s; // 흐려질 때 부드럽게
+} // 아이콘 끝
+
+.prow__badge { // 아이콘 이미지가 없는 툴의 글자 배지
+  display: inline-flex; // 글자 가운데 정렬
+  align-items: center; // 세로 가운데
+  justify-content: center; // 가로 가운데
+  width: vw(30); // 30px
+  height: vw(30); // 정사각형
+  margin-left: vw(8); // 이름과 20px 떨어지게
+  border-radius: vw(6); // 둥근 모서리
+  font-family: var(--font-designer); // SUIT
+  font-size: vw(15); // 15px
+  font-weight: 700; // Bold
+  transition: opacity 0.25s; // 흐려질 때 부드럽게
+} // 배지 끝
+
+.prow__badge--ai { background: #330000; color: #FF9A00; } // 일러스트레이터 색
+.prow__badge--ps { background: #001E36; color: #31A8FF; } // 포토샵 색
+.prow__badge--ae { background: #00005B; color: #9999FF; } // 애프터 이펙트 색
+
+// ----- 마우스를 올렸을 때: 올린 줄 제목은 파랗게, 다른 줄은 흐리게 -----
+.prow.is-hover .prow__title { // 올린 줄 제목
+  color: var(--hot); // 파란색
+} // 올린 줄 끝
+
+.prows.has-hover .prow:not(.is-hover) { // 다른 줄
+  color: var(--dim); // 글자 흐리게
+  border-bottom-color: var(--dim); // 아래 선도 흐리게
+} // 다른 줄 끝
+
+.prows.has-hover .prow:not(.is-hover):last-child { // 다른 줄이 마지막 줄이면
+  border-bottom-color: transparent; // 아래 선은 계속 없음
+} // 마지막 줄 끝
+
+.prows.has-hover .prow:not(.is-hover) .prow__date { // 다른 줄 날짜
+  color: var(--dim); // 같이 흐리게
+} // 다른 줄 날짜 끝
+
+.prows.has-hover .prow:not(.is-hover) .prow__icon, // 다른 줄 아이콘
+.prows.has-hover .prow:not(.is-hover) .prow__badge { // 다른 줄 배지
+  opacity: 0.3; // 30% (피그마)
+} // 다른 줄 아이콘 끝
+
+// ----- 클릭해서 펼쳤을 때: 그 줄이 맨 위로 올라가 전체 목록을 보여줌 -----
+.prow.is-open { // 펼친 줄
+  top: 0; // 표 맨 위로
+  height: calc(#{vh(103)} + (var(--n) - 1) * #{vh($line-h)}); // 항목 수만큼 길어짐
+  border-bottom-color: var(--line); // 펼친 줄은 마지막 줄이어도 아래 선 보임
+} // 펼친 줄 끝
+
+.prow.is-open .prow__title { // 펼친 줄 제목
+  color: var(--hot); // 파란색 유지
+} // 펼친 줄 제목 끝
+
+.prow.is-hidden { // 다른 줄이 펼쳐졌을 때 나머지 줄
+  opacity: 0; // 숨김
+  pointer-events: none; // 마우스 반응 없음
+} // 숨긴 줄 끝
+
+.prow.is-open .prow__ticker { // 펼친 줄의 티커
+  opacity: 0; // 숨김 (전체 목록으로 대체)
+} // 펼친 줄 티커 끝
+
+.prow__list { // 펼쳤을 때 전체 목록
+  position: absolute; // 줄 기준 배치
+  right: vw(2); // 오른쪽 끝 x 1798
+  top: vh(23.5); // 첫 항목이 티커 항목과 같은 높이에 오도록 (103 ÷ 2 - 56 ÷ 2)
+  margin: 0; // ul 기본 여백 제거
+  padding: 0; // ul 기본 여백 제거
+  list-style: none; // 목록 점 제거
+  pointer-events: none; // 제목 버튼이 클릭을 받도록
+} // .prow__list 끝
+
+.prow__list .prow__line { // 펼친 목록 항목
+  height: vh($line-h); // 항목 한 줄 56px
+  opacity: 0; // 접혀 있을 때 숨김 (나타나는 움직임은 ProfileRows.jsx의 GSAP)
+} // 펼친 목록 항목 끝
+
+@media (prefers-reduced-motion: reduce) { // 애니메이션 줄이기 설정이면
+  .prow, // 줄 이동
+  .prow__title-text { // 제목 밀림
+    transition: none !important; // 움직임 없이 바로 바뀜
+  } // 움직임 끔 끝
+} // 애니메이션 줄이기 끝

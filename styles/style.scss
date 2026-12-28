@@ -1,0 +1,31 @@
+// ===== Fonts =====
+// Designer: 모든 글자 SUIT / Developer: 모든 글자 JetBrains Mono
+@import url('https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css'); // SUIT 폰트 (구글 폰트에 없어서 jsDelivr CDN 사용)
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500&family=Noto+Sans+KR:wght@400;500&family=JetBrains+Mono:wght@300;400;500;700&display=swap'); // Noto Sans·JetBrains Mono (구글 폰트, 300은 프로필 사진 라벨용)
+
+$font-designer: 'SUIT', 'Noto Sans KR', system-ui, sans-serif; // 디자이너 메인 폰트 (피그마 새 시안: SUIT)
+$font-developer: 'JetBrains Mono', Consolas, ui-monospace, monospace; // 개발자 폰트
+
+// 다른 scss 파일(hero.scss 등)에서도 쓸 수 있게 CSS 변수로 등록
+:root {
+  --font-designer: #{$font-designer}; // 디자이너 폰트
+  --font-developer: #{$font-developer}; // 개발자 폰트
+}
+
+// 스크롤바 숨기기: 스크롤바 폭만큼 화면이 좁아지면 vw(전체 폭 기준) 위치가 어긋나서 숨김 (스크롤은 그대로 됨)
+html {
+  scrollbar-width: none; // 파이어폭스·크롬 최신 버전
+}
+
+// 스크롤 스냅은 src/lib/sectionSnap.js (GSAP으로 한 화면씩 1.2초에 넘어감)
+
+// 예전 크롬·사파리용 스크롤바 숨기기
+html::-webkit-scrollbar {
+  display: none; // 스크롤바 안 보이게
+}
+
+// 기본 여백 제거 (히어로가 화면을 꽉 채우도록)
+body {
+  margin: 0; // 브라우저 기본 여백 제거
+  overflow-x: hidden; // 가로 스크롤 생기지 않게
+}

@@ -1,0 +1,473 @@
+@use 'tokens' as *; // 공통 함수(vw, vh)·색·그리드 값 불러오기 (styles/_tokens.scss)
+
+$line: $tick-long; // 기준선 색 #393939 (히어로·푸터와 같음, 오퍼시티 없이 단색)
+$grid-line: rgba(0, 0, 0, 0.05); // 모눈 선 색 (히어로와 같음)
+
+// =====================================================
+// 연락처 공통 (pages/Contact.jsx) - 피그마 프레임 1920 × 1080
+// =====================================================
+
+.contact { // 섹션 전체
+  position: relative; // 안쪽 요소를 absolute로 배치하기 위한 기준
+  height: 100vh; // 화면 세로를 꽉 채움
+  overflow: clip; // 밖으로 넘친 요소(핀 말풍선 등) 숨김 (hidden이면 스크롤 스냅을 가로챔)
+} // .contact 끝
+
+// =====================================================
+// 디자이너 연락처 (components/Contact/Contact_designer.jsx)
+// =====================================================
+
+.contact--designer { // 디자이너 화면
+  background: $paper; // 배경 #F2F2F2
+  color: #000; // 기본 글자 검정
+  font-family: var(--font-designer); // SUIT
+  cursor: crosshair; // 빈 곳에 핀을 꽂을 수 있다는 표시 (터치 기기 등 피그마 커서가 없을 때)
+} // .contact--designer 끝
+
+@media (hover: hover) and (pointer: fine) { // 마우스가 있는 기기에서만
+  .contact--designer, // 디자이너 연락처 섹션
+  .contact--designer * { // 그 안의 모든 요소 (버튼·링크 포함)
+    cursor: none; // 진짜 커서 숨김 → 피그마 커서(.contact__cursor)가 대신 보임
+  } // 커서 숨김 끝
+} // 미디어 쿼리 끝
+
+// ----- 배경 모눈 (히어로를 뒤집은 모양: 원점이 오른쪽 아래 x 1880, y 1040) -----
+.contact__grid { // 모눈 그리드
+  position: absolute; // 섹션 기준 배치
+  top: 0; // 위쪽 화면 끝까지
+  left: 0; // 왼쪽 화면 끝까지
+  right: vw($grid-origin); // 오른쪽 원점 x 1880에서 끝
+  bottom: vh($grid-origin); // 아래 원점 y 1040에서 끝
+  background-image: // 선 두 종류 (반올림 없는 반복 그라디언트, _tokens.scss rep-line)
+    rep-line(to left, $grid-line, vw(2), $cell-w), // 세로선 두께 2px (오른쪽 원점에서 80px마다)
+    rep-line(to top, $grid-line, vh(2), $cell-h); // 가로선 두께 2px (아래 원점에서 80px마다)
+  pointer-events: none; // 클릭이 섹션으로 가도록
+} // .contact__grid 끝
+
+.contact__ruler-right { // 오른쪽 눈금자 (히어로 왼쪽 눈금자를 뒤집은 것)
+  position: absolute; // 섹션 기준 배치
+  right: vw(16); // 오른쪽 16px (x 1880 ~ 1904)
+  bottom: vh($grid-origin); // 원점 y 1040에서 위로 시작
+  width: vw(24); // 긴 눈금 길이 24px
+  height: vh($grid-span-h + 2); // 마지막 눈금이 y 40에 오도록
+  background-image: // 눈금 두 종류 (반올림 없는 반복 그라디언트)
+    rep-line(to top, $tick-long, vh(2), $cell-h), // 긴 눈금 (아래 원점에서 1칸마다, #393939)
+    rep-line(to top, $tick-short, vh(2), $cell-h, $cell-h * 0.5); // 짧은 눈금 (칸 가운데, #616161)
+  background-size: 100% 100%, vw(18) 100%; // 긴 24px, 짧은 18px
+  background-position: 0 0, 0 0; // 짧은 눈금은 기준선 쪽(왼쪽)에 붙임
+  background-repeat: no-repeat; // 한 장으로 (반복은 그라디언트가 함)
+  pointer-events: none; // 클릭이 섹션으로 가도록
+} // 오른쪽 눈금자 끝
+
+.contact__ruler-bottom { // 아래 눈금자 (히어로 위 눈금자를 뒤집은 것)
+  position: absolute; // 섹션 기준 배치
+  right: vw($grid-origin); // 원점 x 1880에서 왼쪽으로 시작
+  bottom: vh(16.5); // 아래 16.5px (y 1039.5 ~ 1063.5)
+  width: vw($grid-span-w + 2); // 마지막 눈금이 x 40에 오도록
+  height: vh(24); // 긴 눈금 길이 24px
+  background-image: // 눈금 두 종류 (반올림 없는 반복 그라디언트)
+    rep-line(to left, $tick-long, vw(2), $cell-w), // 긴 눈금 (오른쪽 원점에서 1칸마다, #393939)
+    rep-line(to left, $tick-short, vw(2), $cell-w, $cell-w * 0.5); // 짧은 눈금 (칸 가운데, #616161)
+  background-size: 100% 100%, 100% vh(18); // 긴 24px, 짧은 18px
+  background-position: 0 0, 0 0; // 짧은 눈금은 기준선 쪽(위)에 붙임
+  background-repeat: no-repeat; // 한 장으로 (반복은 그라디언트가 함)
+  pointer-events: none; // 클릭이 섹션으로 가도록
+} // 아래 눈금자 끝
+
+.contact__axis-y { // 오른쪽 세로 기준선 (피그마 Line 2, x 1879.5)
+  position: absolute; // 섹션 기준 배치
+  top: 0; // 위쪽 끝부터
+  right: vw($grid-origin); // x 1880
+  width: vw(3); // 두께 3px
+  height: 100%; // 아래쪽 끝까지
+  background: $line; // #393939
+  pointer-events: none; // 클릭이 섹션으로 가도록
+} // 세로 기준선 끝
+
+.contact__axis-x { // 아래 가로 기준선 (피그마 Line 1, y 1038.5)
+  position: absolute; // 섹션 기준 배치
+  left: 0; // 왼쪽 끝부터
+  bottom: vh($grid-origin); // y 1040
+  width: 100%; // 오른쪽 끝까지
+  height: vh(3); // 두께 3px
+  background: $line; // #393939
+  pointer-events: none; // 클릭이 섹션으로 가도록
+} // 가로 기준선 끝
+
+// ----- 좌표 라벨 (0, 3) -----
+
+// ----- 큰 제목 CONTACT / WITH ME -----
+.contact__title { // 제목 묶음
+  margin: 0; // h2 기본 여백 제거
+  font-size: vw(80); // 80px
+  font-weight: 600; // SUIT SemiBold
+  letter-spacing: -0.01em; // 자간 -1%
+  line-height: normal; // 피그마와 같은 줄 높이
+  cursor: default; // 기본 커서
+} // 제목 끝
+
+.contact__title-1, // CONTACT
+.contact__title-2 { // WITH ME
+  position: absolute; // 섹션 기준 배치
+  white-space: nowrap; // 줄바꿈 방지
+} // 제목 줄 끝
+
+.contact__title-1 { left: vw(45); top: vh(148); } // CONTACT 위치 (40, 80)
+.contact__title-2 { left: vw(317); top: vh(227); } // WITH ME 위치 (310, 153)
+
+// ----- 연락처 카드 (피그마 Group 149, 830 × 466) -----
+.contact__card { // 카드
+  position: absolute; // 섹션 기준 배치
+  right: vw(130.5); // 왼쪽 970px
+  top: vh(170); // 위에서 108px
+  width: vw(700); // 너비 830px
+  box-sizing: border-box; // 여백을 너비 안에 포함
+  padding: 0 vw(30); // 좌우 30px (구분선 770px)
+  border-radius: vw(13); // 모서리 13px
+  background: #FDFDFD; // 거의 흰 배경
+  font-size: vw(32); // 글자 32px
+  letter-spacing: -0.01em; // 자간 -1%
+  line-height: normal; // 피그마와 같은 줄 높이
+  cursor: default; // 기본 커서
+} // 카드 끝
+
+.contact__card-head { // 카드 머리줄 (Contact ··· Inspect)
+  display: flex; // 양쪽 끝 배치
+  justify-content: space-between; // 왼쪽 Contact, 오른쪽 Inspect
+  height: vw(68); // 머리줄 높이 62px
+  box-sizing: border-box; // 선을 높이 안에 포함
+  padding-top: vw(14); // 글자 위 14px (122 - 108)
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1); // 아래 구분선 (검정 10%)
+}
+
+.contact__inspect { // 흐린 Inspect
+  font-weight: 300; // SUIT Light
+  color: rgba(0, 0, 0, 0.4); // 검정 40%
+  font-size: vw(24); // 24px
+  padding-top: vw(6); // 글자 위 14px (122 - 108)
+  padding-right: vw(6); // 글자 위 14px (122 - 108)
+  line-height: normal; // 피그마와 같은 줄 높이
+}
+
+.contact__row { // 연락처 한 줄
+  display: flex; // 가로 배치
+  align-items: center; // 세로 가운데
+  height: vw(125); // 줄 높이 135px (구분선 간격)
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1); // 아래 구분선
+  padding-left: vw(4); // 글자 왼쪽 30px (구분선 770px)
+} // 줄 끝
+
+.contact__row:last-child { // 마지막 줄 (Github)
+  border-bottom: none; // 아래 선 없음
+} // 마지막 줄 끝
+
+.contact__label { // 항목 이름 Phone / Email / Github
+  width: vw(206); // 값이 x 1206에서 시작하도록 (1206 - 1000)
+  flex-shrink: 0; // 줄어들지 않게
+  color: rgba(0, 0, 0, 0.6); // 검정 60%
+} // 항목 이름 끝
+
+.contact__value { // 값
+  flex: 1; // 남는 너비 모두
+  font-size: vw(24); // 글자 32px
+  white-space: nowrap; // 줄바꿈 방지
+}
+.contact__copy { // Copy 버튼 (108 × 49)
+  width: vw(90); // 너비 108px
+  height: vw(45); // 높이 49px
+  margin-right: vw(8); // 오른쪽 끝 x 1762
+  padding: 0; // 버튼 기본 여백 제거
+  border: 1px solid rgba(0, 0, 0, 0.1); // 테두리 검정 10%
+  border-radius: vw(8); // 모서리 8px
+  background: transparent; // 배경 없음
+  color: rgba(0, 0, 0, 0.6); // 글자 검정 60%
+  font: inherit; // 카드 폰트
+  font-size: vw(22); // 24px
+  cursor: pointer; // 손가락 커서
+  transition: border-color 0.2s, color 0.2s; // 색 부드럽게
+} // Copy 버튼 끝
+
+.contact__copy:hover, // 올렸을 때
+.contact__copy.is-copied { // 복사 직후
+  border-color: $blue; // 파란 테두리
+  color: $blue; // 파란 글자
+} // 버튼 강조 끝
+
+// ----- 돌아다니는 가짜 커서 (피그마 Group 150 + ZERO 태그) -----
+$cursor-color: $blue; // 피그마 멀티플레이어 커서 색 (포인트 파랑 #2849CE)
+
+.contact__cursor { // 피그마 커서 묶음 (마우스 위치는 JSX가 transform으로)
+  position: absolute; // 섹션 기준 배치
+  left: 0; // 섹션 왼쪽 위가 기준
+  top: 0; // 섹션 왼쪽 위가 기준
+  z-index: 50; // 카드·핀·버튼보다 위
+  pointer-events: none; // 클릭은 아래로 그대로 통과
+  opacity: 0; // 마우스가 들어오기 전엔 숨김
+  transition: opacity 0.15s; // 나타나고 사라질 때 살짝 부드럽게
+  will-change: transform; // 움직임 최적화
+} // 커서 묶음 끝
+
+.contact__cursor.is-on { // 마우스가 섹션 안에 있을 때
+  opacity: 1; // 보임
+} // 보임 끝
+
+.contact__cursor-arrow { // 화살표 (왼쪽 위 끝 = 마우스 위치)
+  display: block; // 아래 빈틈 제거
+  width: vw(26); // 26px
+  height: vw(26); // 26px
+  margin: vw(-3) 0 0 vw(-3); // 화살표 끝(3, 2.6)이 마우스 점에 오게
+  overflow: visible; // 테두리가 잘리지 않게
+  filter: drop-shadow(0 vw(1) vw(2) rgba(0, 0, 0, 0.25)); // 피그마처럼 살짝 그림자
+} // 화살표 끝
+
+.contact__cursor-arrow path { // 화살표 모양
+  fill: $cursor-color; // 핑크
+  stroke: #fff; // 흰 테두리
+  stroke-width: 1.5; // 테두리 두께
+  stroke-linejoin: round; // 모서리 둥글게
+} // 모양 끝
+
+.contact__cursor-tag { // 이름 태그 (화살표 오른쪽 아래)
+  position: absolute; // 화살표 기준 배치
+  left: vw(18); // 오른쪽 18px
+  top: vw(22); // 아래 22px
+  padding: vw(3) vw(9); // 안쪽 여백
+  border-radius: vw(6); // 둥근 모서리
+  background: $cursor-color; // 핑크
+  color: #fff; // 흰 글자
+  font-family: var(--font-designer); // SUIT (디자이너 폰트 통일)
+  font-size: vw(16); // 16px
+  font-weight: 600; // SemiBold
+  line-height: 1.4; // 줄 높이
+  white-space: nowrap; // 한 줄
+} // 태그 끝
+
+// ----- 클릭으로 꽂은 핀 -----
+.contact__pin { // 핀 하나 (왼쪽 아래 모서리가 클릭한 점)
+  position: absolute; // 섹션 기준 % 위치
+  display: flex; // 번호와 말풍선 가로 배치
+  align-items: flex-end; // 아래 맞춤 (핀 왼쪽 아래 뾰족한 끝이 클릭한 점에 오게)
+  gap: vw(12); // 번호와 말풍선 사이 12px
+  transform: translateY(-100%); // 핀 아래 끝이 클릭한 점에 오게
+  cursor: default; // 기본 커서 (떨어지는 움직임은 GSAP)
+} // 핀 끝
+
+.contact__pin-num { // 번호 동그라미 (피그마 코멘트 핀 모양: 왼쪽 아래만 각진 원)
+  display: flex; // 숫자 가운데
+  align-items: center; // 세로 가운데
+  justify-content: center; // 가로 가운데
+  width: vw(42); // 42px (보내준 이미지 크기)
+  height: vw(42); // 정사각형
+  border-radius: 50% 50% 50% 0; // 왼쪽 아래만 각지게 (피그마 코멘트 핀)
+  background: $blue; // 파란 배경
+  color: #fff; // 흰 숫자
+  font-family: var(--font-designer); // SUIT (디자이너 폰트 통일)
+  font-size: vw(17); // 17px
+  font-weight: 500; // Medium
+  box-shadow: none; // 그림자 없이 (보내준 이미지처럼 평평하게)
+} // 번호 끝
+
+.contact__bubble { // 마지막 핀의 코멘트 말풍선 (보내준 이미지: 흰 바탕 + 옅은 테두리 + 파란 글자)
+  padding: vw(12) vw(18); // 안쪽 여백
+  border: 1px solid #D4D4D4; // 옅은 회색 테두리
+  border-radius: vw(12); // 둥근 모서리 12px
+  background: #fff; // 흰 배경
+  color: $blue; // 포인트 파란 글자
+  font-family: var(--font-designer); // SUIT (디자이너 폰트 통일)
+  font-size: vw(20); // 20px
+  letter-spacing: -0.01em; // 자간 살짝 좁게
+  white-space: nowrap; // 줄바꿈 방지
+  text-decoration: none; // 링크 밑줄 제거
+  cursor: pointer; // 손가락 커서 (터치 기기)
+  transition: background-color 0.2s, border-color 0.2s; // 색 부드럽게
+} // 말풍선 끝
+
+.contact__bubble:hover, // 말풍선에 올렸을 때
+.contact__bubble:focus-visible { // 키보드
+  border-color: $blue; // 파란 테두리
+  background: #F5F7FF; // 아주 옅은 파랑
+  outline: none; // 기본 테두리 대신
+} // 말풍선 강조 끝
+
+// ----- 왼쪽 아래 안내 문구 -----
+.contact__hint { // "빈 곳을 클릭하면 코멘트를 남기실 수 있습니다."
+  position: absolute; // 섹션 기준 배치
+  left: vw(259); // 가운데 x 247.5px
+  top: vh(982); // 위에서 982px
+  transform: translateX(-50%); // 가운데 정렬
+  margin: 0; // p 기본 여백 제거
+  font-size: vw(24); // 24px
+  letter-spacing: -0.04em; // 자간 -4%
+  line-height: normal; // 피그마와 같은 줄 높이
+  color: rgba(0, 0, 0, 0.4); // 검정 40%
+  white-space: nowrap; // 줄바꿈 방지
+  cursor: default; // 기본 커서
+} // 안내 끝
+
+// =====================================================
+// 개발자 연락처 (components/Contact/Contact_developer.jsx)
+// =====================================================
+
+.contact--developer { // 개발자 화면
+  background: $ink; // 배경 #16171A
+  color: $paper; // 기본 글자 #F2F2F2
+  font-family: var(--font-developer); // JetBrains Mono
+} // .contact--developer 끝
+
+.cdev__guide { // 들여쓰기 안내선 (피그마 Line 138)
+  position: absolute; // 섹션 기준 배치
+  left: vw(171); // x 171px
+  top: vh(330); // 위에서 330px (코드 줄과 같이 39px 내림)
+  width: 1px; // 두께 1px
+  height: vh(244); // 길이 244px
+  background: rgba($paper, 0.4); // #F2F2F2 40%
+  transform-origin: top; // 위에서 아래로 자라게 (07줄까지 다 찍히면 컴포넌트가 scaleY(1)로)
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); // 0.35초 동안 빠르게 쭉 그어짐
+} // 안내선 끝
+
+.cdev__line { // 코드 한 줄
+  position: absolute; // 섹션 기준 배치 (top은 컴포넌트에서)
+  left: vw(80); // 줄 번호 칸 왼쪽 80px
+  display: flex; // 줄 번호·코드·버튼 가로 배치
+  align-items: baseline; // 글자 아래선 맞춤 (큰 줄도 번호와 맞음)
+  font-size: vw(24); // 24px
+  line-height: normal; // 피그마와 같은 줄 높이
+  white-space: pre; // 공백 유지
+} // 코드 줄 끝
+
+.cdev__gutter { // 줄 번호 칸 (누르면 중단점)
+  position: relative; // 점 배치 기준
+  width: vw(89); // 코드가 x 169에서 시작하도록 (169 - 80)
+  flex-shrink: 0; // 줄어들지 않게
+  padding: 0 0 0 vw(40); // 번호가 x 120에 오도록
+  border: none; // 버튼 기본 테두리 제거
+  background: none; // 버튼 기본 배경 제거
+  color: rgba($paper, 0.4); // 번호 #F2F2F2 40%
+  font: inherit; // 줄 폰트
+  font-size: vw(24); // 번호는 항상 24px
+  text-align: left; // 왼쪽 정렬
+  cursor: pointer; // 손가락 커서
+} // 줄 번호 칸 끝
+
+.cdev__dot { // 중단점 점 (16px)
+  position: absolute; // 칸 기준 배치
+  left: vw(6); // x 86px
+  top: calc(50% - #{vw(8)}); // 세로 가운데 (transform은 GSAP 튕김에 쓰려고 비워 둠)
+  width: vw(16); // 지름 16px
+  height: vw(16); // 정원
+  border-radius: 50%; // 원
+  transition: background-color 0.15s; // 색 부드럽게
+} // 점 끝
+
+.cdev__line.is-hover .cdev__dot { // 줄에 올렸을 때 점
+  background: #6D1A12; // 어두운 빨강 (피그마 Ellipse 55)
+} // 올린 점 끝
+
+.cdev__gutter.is-on .cdev__dot { // 중단점을 켠 줄
+  background: #E51400; // 밝은 빨강 (피그마 Ellipse 56)
+} // 켠 점 끝
+
+.cdev__code { // 코드 글자
+  font: inherit; // 줄 폰트
+} // 코드 끝
+
+.cdev__line.is-indent .cdev__code { // 들여쓴 줄 (phone, email, github)
+  padding-left: vw(29); // x 198에서 시작 (198 - 169)
+} // 들여쓰기 끝
+
+.cdev__line.is-big .cdev__code { // 큰 줄 connect ZERO;
+  font-size: vw(40); // 40px
+} // 큰 줄 끝
+
+.cdev__line.is-note .cdev__code { // 안내 주석 줄
+  line-height: 1.4; // 줄 높이 1.4배
+  letter-spacing: -0.05em; // 자간 -5%
+} // 안내 줄 끝
+
+// 코드 색 (와이어프레임 / 피그마 VS Code 색)
+.c-cm { color: #6A9955; } // 주석 초록
+.c-kw { color: #569CD6; } // 키워드 const 파랑
+.c-vr { color: #4FC1FF; } // 변수 contact 하늘색
+.c-pr { color: #9CDCFE; } // 속성 phone/email/github 연하늘
+.c-st { color: #CE9178; } // 문자열 주황
+.c-br { color: #DA70D6; } // 괄호 { } 보라
+.c-fn { color: #7D95FF; } // 함수 connect 연보라
+.c-z { color: $blue; } // ZERO 파랑
+.c-tx { color: $paper; } // 기호 = , ; 밝은 회색
+
+.cdev__caret { // 타자 커서 (노란 막대)
+  display: inline-block; // 크기 지정
+  width: vw(2); // 두께 2px
+  height: 1em; // 글자 높이
+  margin-left: 1px; // 글자와 1px 띄움
+  vertical-align: -0.15em; // 글자 아래선 근처로
+  background: #F5B84A; // 노랑 (와이어프레임)
+  animation: cdev-blink 1s steps(1) infinite; // 1초마다 깜빡임
+} // 커서 끝
+
+@keyframes cdev-blink { // 깜빡임
+  50% { opacity: 0; } // 절반은 안 보임
+} // 깜빡임 끝
+
+.cdev__copy { // copy 버튼 (피그마 67 × 29)
+  align-self: center; // 줄 세로 가운데
+  height: vw(29); // 높이 29px
+  margin-left: vw(34); // 코드 끝에서 34px
+  padding: 0 vw(11); // 좌우 11px
+  border: 1px solid $paper; // 평소 테두리 #F2F2F2
+  border-radius: vw(6); // 모서리 6px
+  background: transparent; // 배경 없음
+  color: $paper; // 평소 글자 #F2F2F2
+  font: inherit; // 줄 폰트
+  font-size: vw(18); // 18px
+  letter-spacing: -0.01em; // 자간 -1%
+  opacity: 0; // 평소에는 숨김
+  cursor: pointer; // 손가락 커서
+  transition: opacity 0.2s, color 0.2s, border-color 0.2s; // 나타남·색 바뀜 부드럽게
+} // copy 버튼 끝
+
+.cdev__copy:hover, // 버튼에 올렸을 때
+.cdev__copy:focus-visible, // 키보드로 왔을 때
+.cdev__copy.is-copied { // 복사 직후
+  border-color: $blue; // 테두리 포인트 컬러
+  color: $blue; // 글자 포인트 컬러
+} // copy 버튼 강조 끝
+
+.cdev__line.is-hover .cdev__copy, // 줄에 올렸을 때
+.cdev__copy:focus-visible, // 키보드로 왔을 때
+.cdev__copy.is-copied { // 복사 직후
+  opacity: 1; // 보임
+} // copy 버튼 보임 끝
+
+.cdev__tip { // 줄 번호 위 말풍선 (피그마 #212224 상자)
+  position: absolute; // 줄 기준 배치
+  left: vw(20); // x 100px
+  bottom: calc(100% - #{vw(4)}); // 줄 바로 위 (피그마 점 위쪽에 붙음)
+  z-index: 1; // 다른 줄 위에
+  padding: 0 vw(8); // 좌우 8px
+  border: 1px solid rgba($paper, 0.1); // 테두리 #F2F2F2 10%
+  border-radius: vw(5); // 모서리 5px
+  background: #212224; // 어두운 배경
+  color: $paper; // 밝은 글자
+  font-size: vw(14); // 14px
+  line-height: vw(30); // 상자 높이 32px
+  letter-spacing: 0; // 자간 기본
+  white-space: nowrap; // 줄바꿈 방지
+  pointer-events: none; // 안내 말풍선은 클릭 방해하지 않음
+} // 말풍선 끝
+
+.cdev__tip--link { // 중단점 메일 링크 말풍선
+  text-decoration: none; // 링크 밑줄 제거
+  pointer-events: auto; // 누를 수 있음
+  cursor: pointer; // 손가락 커서
+} // 링크 말풍선 끝
+
+.cdev__tip--link:hover { // 링크 말풍선에 올렸을 때
+  border-color: #E51400; // 빨간 테두리 (중단점 색)
+} // 링크 강조 끝
+
+@media (prefers-reduced-motion: reduce) { // 애니메이션 줄이기 설정이면
+  .cdev__caret { // 타자 커서
+    animation: none; // 움직임 끔
+  } // 움직임 끔 끝
+} // 애니메이션 줄이기 끝
