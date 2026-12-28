@@ -9,7 +9,7 @@ import { isSnapping } from '../../lib/sectionSnap.js';
 // 섹션에 다시 들어올 때마다 다시 실행하게 해주는 훅
 import { useReplay } from '../../lib/useReplay.js';
 // 썸네일 주소 (직접 넣은 이미지가 없으면 구글 드라이브 영상 썸네일)
-import { thumbOf } from '../../lib/drive.js';
+import { thumbOf, projectImg } from '../../lib/drive.js';
 
 // 디자이너 프로젝트 목록 (zero_2025 포트폴리오 내용 그대로)
 // image: 썸네일 이미지 (나중에 넣을 자리, 지금은 null → 와이어프레임처럼 회색 박스)
@@ -26,7 +26,7 @@ export const DESIGN_PROJECTS = [
     // 기간
     period: '2024.09 - 2024.12',
     // 썸네일 (나중에)
-    image: null,
+    image: projectImg('TWELVE OLYMPLANS.png'), // 썸네일 (public/projectImgs/TWELVE OLYMPLANS.png)
     // 영상 (구글 드라이브 미리보기, zero_2025)
     video: 'https://drive.google.com/file/d/1f1TFzUh8cxaA2Mo2yUhlUrlgQg6vXo2q/preview?usp=sharing&rm=minimal',
   // 첫 번째 끝
@@ -42,7 +42,7 @@ export const DESIGN_PROJECTS = [
     // 기간
     period: '2024.09 - 2024.12',
     // 썸네일 (나중에)
-    image: null,
+    image: projectImg('TOTORO.png'), // 썸네일 (public/projectImgs/TOTORO.png)
     // 영상 (구글 드라이브 미리보기, zero_2025)
     video: 'https://drive.google.com/file/d/1V5GJUN1nrO4R9yfJ2odEqHsGN80r-DyE/preview?usp=sharing&rm=minimal',
   // 두 번째 끝
@@ -58,10 +58,28 @@ export const DESIGN_PROJECTS = [
     // 기간
     period: '2024.05 - 2024.06',
     // 썸네일 (나중에)
-    image: null,
+    image: projectImg('WALK&STROLL.png'), // 썸네일 (public/projectImgs/WALK&STROLL.png)
     // 영상 (구글 드라이브 미리보기, zero_2025)
     video: 'https://drive.google.com/file/d/1ByYSPZC6ey3gvHJsvZnHiSkr6lu6TO7u/preview?usp=sharing&rm=minimal',
   // 세 번째 끝
+  },
+  // 네 번째 프로젝트 (아직 없음 → 파란 선택 틀 + 가운데 + 표시)
+  {
+    // 제목
+    title: 'NEXT PROJECT',
+    // 한 줄 소개
+    summary: '더 많은 프로젝트를 채워 나가는 중입니다.',
+    // 툴 자리에 보일 문구
+    tools: ['to be continued'],
+    // 기간 (없음)
+    period: '',
+    // 썸네일 (없음 → 파란 선택 틀)
+    image: null,
+    // 영상 (없음)
+    video: null,
+    // 빈 프로젝트 표시 (재생 버튼 안 보임)
+    empty: true,
+  // 네 번째 끝
   },
 // 목록 끝
 ];
@@ -73,24 +91,89 @@ const box = (x, y, w, h) => ({ left: `${(x / 1920) * 100}%`, top: `${(y / 1080) 
 const STRIP = { x: 403, y: 379, h: 255 };
 // 띠의 좁은 칸 너비 (와이어프레임 221px)
 const NARROW = 221;
-// 띠의 넓은 칸 위치·크기 (좁은 칸 3개 뒤, 너비 452px)
-const WIDE_A = box(STRIP.x + NARROW * 3, STRIP.y, 452, STRIP.h);
+// 띠의 넓은 칸 너비 (와이어프레임 452px)
+const WIDE_W = 452;
 // 두 번째 화면 큰 창 위치 (와이어프레임: 왼쪽 403, 위 160, 1113 × 692)
 const WIN = { x: 403, y: 160, w: 1113, h: 692 };
 // 큰 창 위쪽 띠 한 줄 높이 (와이어프레임 약 22px)
 const BAR = 22;
-// 두 번째 화면에서 넓은 칸이 차지하는 자리 (창 안 띠 3줄 아래)
-const WIDE_B = box(WIN.x, WIN.y + BAR * 3, WIN.w, WIN.h - BAR * 3);
-// 좁은 칸 i의 첫 화면 자리 (띠 안에서 가로로 나란히)
-const narrowA = (i) => box(STRIP.x + NARROW * i, STRIP.y, NARROW, STRIP.h);
-// 좁은 칸 i의 두 번째 화면 자리 (큰 창 위쪽에 가로 띠로 쌓임 = 레퍼런스의 뒤에 쌓인 카드)
-const narrowB = (i) => box(WIN.x, WIN.y + BAR * i, WIN.w, BAR);
+// 카드 수 (빈 프로젝트 포함 4장)
+const COUNT = DESIGN_PROJECTS.length;
+// 큰 창 본문 자리 (창 위쪽 뒤 카드 띠 3줄 아래)
+const WIDE_B = box(WIN.x, WIN.y + BAR * (COUNT - 1), WIN.w, WIN.h - BAR * (COUNT - 1));
+// 큰 창 본문 위쪽 끝 (1920 × 1080 기준 px)
+const WIDE_B_TOP = WIN.y + BAR * (COUNT - 1);
+// 큰 창 본문 높이 (1920 × 1080 기준 px)
+const WIDE_B_H = WIN.h - BAR * (COUNT - 1);
+// 카드 i가 지금 몇 번째로 쌓여 있는지 (0 = 맨 앞, 1·2·3 = 뒤로 갈수록 / 지나간 카드는 맨 뒤로 돎)
+const slotOf = (i, idx) => (i - idx + COUNT) % COUNT;
+// 첫 화면 자리: 맨 앞(0)은 띠 왼쪽 넓은 칸, 뒤 카드들은 그 오른쪽에 좁은 칸으로 나란히 (오른쪽일수록 뒤)
+const stripPos = (slot) => (slot === 0 ? box(STRIP.x, STRIP.y, WIDE_W, STRIP.h) : box(STRIP.x + WIDE_W + NARROW * (slot - 1), STRIP.y, NARROW, STRIP.h));
+// 3D로 쌓을 때 카드 한 장 사이 깊이 (1920 기준 px, 뒤로 갈수록 이만큼씩 멀어짐)
+const DEPTH = 140;
+// 3D로 쌓을 때 카드 한 장 사이 밝기 차이 (뒤로 갈수록 어두워짐 / 비쳐 보이지 않게 투명도 대신 filter의 brightness로 줌)
+const DIM = 0.18;
+// 첫 화면 띠 자리는 평면 (깊이 0, 위아래 이동 0, 원래 밝기)
+const FLAT = { z: 0, y: 0, filter: 'brightness(1)' };
+// 큰 창 단계에서 카드가 쌓인 자리의 3D 값 (모든 카드는 같은 창 크기, 뒤 카드는 깊이 방향으로 멀어지고 윗부분이 BAR만큼씩 보임)
+// st: 무대 정보 (W 너비, H 높이, P 원근 거리 px)
+const stackPos = (slot, st) => {
+  // 깊이 (px, 음수 = 화면 안쪽)
+  const z = -(slot * DEPTH * st.W) / 1920;
+  // 원근 때문에 작아지는 비율 (멀수록 작음)
+  const k = st.P / (st.P - z);
+  // 창 본문 위쪽 끝 (px)
+  const top = (WIDE_B_TOP / 1080) * st.H;
+  // 무대 세로 가운데 (원근 기준점, px)
+  const oy = st.H / 2;
+  // 화면에 보일 위쪽 끝 = 앞 카드 위쪽에서 BAR × 자리만큼 위 (px)
+  const want = top - (slot * BAR * st.H) / 1080;
+  // 원근을 거친 뒤 want에 오도록 위로 올릴 값 (px)
+  const y = (want - oy) / k - (top - oy);
+  // 위치·크기(창 본문) + 깊이 + 위아래 + 밝기
+  return { ...WIDE_B, z, y, filter: `brightness(${1 - slot * DIM})` }; // 뒤로 갈수록 어두워짐 (1 → 0.82 → 0.64 → 0.46)
+// 함수 끝
+};
+// 맨 뒤 → 맨 앞으로 올 때 내려가는 깊이 (맨 뒤 깊이에서 카드 위쪽 끝이 맨 앞 카드 아래 끝보다 20px 더 아래로 빠지는 위치, px)
+const dropY = (st) => {
+  // 맨 뒤 깊이 (px)
+  const z = -((COUNT - 1) * DEPTH * st.W) / 1920;
+  // 맨 뒤 원근 비율
+  const k = st.P / (st.P - z);
+  // 창 본문 위쪽 끝 (px)
+  const top = (WIDE_B_TOP / 1080) * st.H;
+  // 무대 세로 가운데 (px)
+  const oy = st.H / 2;
+  // 카드 위쪽 끝이 와야 할 곳 = 맨 앞 카드 아래 끝 + 20px (px)
+  const want = ((WIDE_B_TOP + WIDE_B_H + 20) / 1080) * st.H;
+  // 원근을 거친 뒤 위쪽 끝이 want에 오도록 내릴 값 (px)
+  return (want - oy) / k - (top - oy);
+// 함수 끝
+};
+// 맨 앞 → 맨 뒤로 옮겨 갈 때 들려 올라가는 높이 (맨 뒤 깊이에서 카드 아래 끝이 뒤 카드들 위로 다 빠져나오는 위치, px)
+const liftY = (st) => {
+  // 맨 뒤 깊이 (px)
+  const z = -((COUNT - 1) * DEPTH * st.W) / 1920;
+  // 맨 뒤 원근 비율
+  const k = st.P / (st.P - z);
+  // 창 본문 위쪽 끝 (px)
+  const top = (WIDE_B_TOP / 1080) * st.H;
+  // 창 본문 높이 (px)
+  const h = (WIDE_B_H / 1080) * st.H;
+  // 무대 세로 가운데 (px)
+  const oy = st.H / 2;
+  // 카드 아래 끝이 와야 할 곳 = 맨 뒤 카드 보이는 위쪽 끝보다 20px 더 위 (px)
+  const want = top - (((COUNT - 1) * BAR + 20) * st.H) / 1080;
+  // 원근을 거친 뒤 아래 끝이 want에 오도록 올릴 값 (px)
+  return (want - oy) / k - (top + h - oy);
+// 함수 끝
+};
 
 // 디자이너 프로젝트 섹션 (레퍼런스: motionin.design Lens Bloom)
-// 화면 4장 높이: 1장 = MY [띠] PROJECTS / 2~4장 = 프로젝트 하나씩 큰 창으로
+// 화면 5장 높이: 1장 = MY [띠] PROJECTS / 2~5장 = 프로젝트 하나씩 큰 창으로 (빈 프로젝트 포함)
 // 무대는 화면에 붙어 있고(sticky), 스크롤 단계가 바뀔 때마다 GSAP으로 띠가 큰 창으로 피어남
 export default function ProjectsDesigner() {
-  // 지금 단계 (0 = 첫 화면, 1~3 = 프로젝트 번호 + 1)
+  // 지금 단계 (0 = 첫 화면, 1~4 = 프로젝트 번호 + 1)
   const [step, setStep] = useState(0);
   // 섹션 전체 DOM (스크롤 위치 계산용)
   const rootRef = useRef(null);
@@ -121,7 +204,7 @@ export default function ProjectsDesigner() {
       const top = el.getBoundingClientRect().top + window.scrollY;
       // (y - 섹션 맨 위) ÷ 화면 높이 = 화면 몇 장째
       const n = Math.round((y - top) / window.innerHeight);
-      // 0~3 사이로 맞춰 저장
+      // 0~4 사이로 맞춰 저장
       setStep(Math.min(DESIGN_PROJECTS.length, Math.max(0, n)));
     // 함수 끝
     };
@@ -168,19 +251,19 @@ export default function ProjectsDesigner() {
   // 처음 한 번만
   }, []);
 
-  // 등장 전 모습으로 되돌리는 함수: 띠 칸들은 첫 칸 자리(띠 왼쪽 끝)에 겹쳐서 투명, 글자도 투명하게 가운데 쪽으로 40px
+  // 등장 전 모습으로 되돌리는 함수: 띠 칸들은 띠 왼쪽 끝(빈 네모 자리)에 겹쳐서 투명, 글자도 투명하게 가운데 쪽으로 40px
   const hideIntro = () => {
     // 애니메이션 줄이기면 등장 효과 없음
     if (reduceMotion()) return;
     // 무대 DOM
     const stage = stageRef.current;
-    // 띠 칸들 (좁은 칸 3개 + 넓은 칸)
+    // 띠 칸들 (카드 4장)
     const cards = stage.querySelectorAll('.pj__card');
     // 양옆 큰 글자
     const words = stage.querySelectorAll('.pj__word');
-    // 첫 칸의 왼쪽 위치 (px)
-    const firstLeft = cards[0].offsetLeft;
-    // 칸들을 첫 칸 자리에 겹쳐서 투명하게
+    // 띠 맨 왼쪽 칸(빈 네모)의 왼쪽 위치 (px, 칸들 중 가장 왼쪽 값)
+    const firstLeft = Math.min(...Array.from(cards, (el) => el.offsetLeft));
+    // 칸들을 띠 왼쪽 끝에 겹쳐서 투명하게
     gsap.set(cards, { x: (k, el) => firstLeft - el.offsetLeft, opacity: 0 });
     // 글자도 투명하게, 가운데 쪽으로 40px
     gsap.set(words, { opacity: 0, x: (k) => (k === 0 ? 40 : -40) });
@@ -227,37 +310,71 @@ export default function ProjectsDesigner() {
   useLayoutEffect(() => {
     // 무대 DOM
     const stage = stageRef.current;
-    // 좁은 칸 3개
-    const narrows = stage.querySelectorAll('.pj__card--narrow');
-    // 넓은 칸 (큰 창이 되는 칸)
-    const wide = stage.querySelector('.pj__card--wide');
+    // 카드 4장 (프로젝트 순서대로)
+    const cards = stage.querySelectorAll('.pj__card');
     // 양옆 큰 글자
     const words = stage.querySelectorAll('.pj__word');
     // 큰 창 옆 제목·소개·툴
     const info = stage.querySelectorAll('.pj__info, .pj__tools');
-    // 큰 창 안 이미지들 (프로젝트마다 하나)
-    const shots = stage.querySelectorAll('.pj__shot');
     // 큰 창 상태인지 (1단계 이상)
     const open = step > 0;
     // 보여줄 프로젝트 번호 (첫 화면에서는 첫 프로젝트)
     const idx = Math.max(0, step - 1);
     // 첫 화면 ↔ 큰 창 전환인지 (프로젝트끼리 바뀌는 건 아님)
     const morph = (prevStep.current > 0) !== open;
+    // 바로 전 단계의 맨 앞 프로젝트 번호
+    const oldIdx = Math.max(0, prevStep.current - 1);
+    // 바로 전 단계가 큰 창이었는지
+    const wasOpen = prevStep.current > 0;
+    // 다음 프로젝트로 가는 중인지 (아니면 이전 프로젝트로)
+    const forward = idx > oldIdx;
     // 전 단계 기억
     prevStep.current = step;
+    // 무대 크기와 원근 거리 (3D 계산용, px)
+    const st = { W: stage.clientWidth, H: stage.clientHeight, P: parseFloat(getComputedStyle(stage).perspective) || stage.clientWidth };
     // 움직이는 시간 (애니메이션 줄이기면 0)
     const d = reduceMotion() ? 0 : 1;
     // 공통 곡선 (천천히 출발 → 천천히 멈춤, 스크롤 스냅과 같은 느낌)
     const ease = 'power3.inOut';
 
-    // 좁은 칸들: 첫 화면이면 띠 안 자리, 큰 창이면 창 위쪽 가로 띠로
-    narrows.forEach((el, i) => gsap.to(el, { ...(open ? narrowB(i) : narrowA(i)), duration: morph ? d : 0.4, ease, overwrite: 'auto' }));
-    // 넓은 칸: 첫 화면이면 띠 오른쪽 넓은 칸, 큰 창이면 창 본문
-    gsap.to(wide, { ...(open ? WIDE_B : WIDE_A), duration: d, ease, overwrite: 'auto' });
+    // 카드마다: 지금 프로젝트가 맨 앞, 지나간 카드는 들려 올라갔다가 맨 뒤로 내려앉음 (진짜 깊이로 쌓임)
+    cards.forEach((el, i) => {
+      // 이 카드의 새 자리 (0 = 맨 앞)
+      const slot = slotOf(i, idx);
+      // 이 카드의 전 자리
+      const oldSlot = slotOf(i, oldIdx);
+      // 하던 위치 움직임 멈춤 (등장 효과 x·opacity는 그대로)
+      gsap.killTweensOf(el, 'left,top,width,height,z,y,filter,zIndex');
+      // 맨 앞 ↔ 맨 뒤를 건너가는 카드인지 (큰 창 안에서 프로젝트가 바뀔 때만)
+      const wrap = open && wasOpen && idx !== oldIdx && (forward ? slot > oldSlot : slot < oldSlot);
+      // 건너가지 않는 카드: 새 자리로 바로 이동 (깊이 방향으로 한 칸씩 다가오거나 물러남)
+      if (!wrap) {
+        // 앞일수록 위에 그림
+        gsap.set(el, { zIndex: COUNT - slot });
+        // 첫 화면이면 평면 띠 자리, 큰 창이면 3D로 쌓인 자리
+        // 큰 창 안에서 한 칸씩 다가오거나 물러날 때: 건너가는 카드보다 살짝 늦게 출발해서 끝에 아주 살짝 넘쳤다 돌아오며 멈춤 (튕김 0.625 → 0.3)
+        const shift = open && wasOpen;
+        // 첫 화면이면 평면 띠 자리, 큰 창이면 3D로 쌓인 자리
+        gsap.to(el, { ...(open ? stackPos(slot, st) : { ...stripPos(slot), ...FLAT }), duration: shift ? d * 1.1 : d, delay: shift ? d * 0.12 : 0, ease: shift ? 'back.out(0.3)' : ease, overwrite: 'auto' });
+        // 이 카드 끝
+        return;
+      // 조건 끝
+      }
+      // 건너가는 카드: 맨 앞 → 맨 뒤는 1) 위로 들림 → 2) 꼭대기에서 순서 바꿈 → 3) 맨 뒤에 내려앉음
+      //               맨 뒤 → 맨 앞은 1) 아래로 빠짐 → 2) 맨 앞 카드 밑으로 다 빠졌을 때 순서 바꿈 → 3) 밑에서 위로 올라와 맨 앞에 앉음
+      const tl = gsap.timeline();
+      // 들려 올라가는 동안의 앞뒤 순서: 맨 앞에서 떠나는 카드는 가장 위, 맨 뒤에서 오는 카드는 꼭대기에 닿을 때까지 전 자리(맨 뒤) 그대로
+      tl.set(el, { zIndex: forward ? COUNT + 1 : COUNT - oldSlot });
+      // 1) 맨 뒤로 가는 카드: 위로 들리면서 맨 뒤 깊이로 물러나며 점점 어두워짐 / 맨 앞으로 오는 카드: 맨 뒤 깊이 그대로 아래로 빠짐
+      tl.to(el, { ...(forward ? { y: liftY(st), z: stackPos(COUNT - 1, st).z, filter: `brightness(${1 - (COUNT - 1) * DIM})` } : { y: dropY(st) }), duration: d * 0.55, ease: 'power3.out' }); // 빠르게 움직였다가 끝에서 천천히 느려짐 (멈추지 않고 이어짐)
+      // 2) 다 빠져나온 순간 새 자리의 앞뒤 순서로 바꿈 (맨 뒤면 가장 아래, 맨 앞이면 가장 위)
+      tl.set(el, { zIndex: COUNT - slot }, '-=0.12');
+      // 3) 새 자리로 이동 (맨 뒤는 위에서 내려앉고, 맨 앞은 밑에서 올라오며 점점 밝아짐)
+      tl.to(el, { ...stackPos(slot, st), duration: d * 0.85, ease: 'back.out(0.35)' }, '<'); // 끊기지 않고 바로 이어서 아주 살짝만 넘쳤다 돌아오며 앉음 (튕김 0.7 → 0.35)
+    // 카드 반복 끝
+    });
     // 양옆 큰 글자: 큰 창이면 바깥쪽으로 밀리며 사라지고, 첫 화면이면 돌아옴
     gsap.to(words, { opacity: open ? 0 : 1, x: (i) => (open ? (i === 0 ? -60 : 60) : 0), duration: d * 0.7, ease, overwrite: 'auto' });
-    // 큰 창 이미지: 지금 프로젝트만 보이고 나머지는 아래로 살짝 내려가며 사라짐
-    shots.forEach((el, i) => gsap.to(el, { opacity: i === idx ? 1 : 0, y: i === idx ? 0 : (i < idx ? -16 : 16), duration: d * 0.6, ease: 'power2.out', overwrite: 'auto' }));
     // 제목·소개·툴: 바뀌는 순간 숨겼다가, 창이 다 펴진 뒤 아래에서 떠오름
     if (open) gsap.fromTo(info, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: d * 0.5, delay: morph ? d * 0.7 : d * 0.2, stagger: 0.05, ease: 'power2.out', overwrite: 'auto' });
     // 첫 화면이면 바로 숨김
@@ -270,63 +387,66 @@ export default function ProjectsDesigner() {
 
   // 화면에 그릴 내용 반환
   return (
-    // 섹션 전체 (화면 4장 높이)
+    // 섹션 전체 (화면 5장 높이)
     <section ref={rootRef} className={`pj pj--designer${step > 0 ? ' is-open' : ''}`}>
-      {/* 스크롤 스냅이 멈추는 자리 (프로젝트 하나에 화면 한 장, 첫 화면은 섹션 맨 위) */}
+      {/* 스크롤 스냅이 멈추는 자리 (프로젝트 하나에 화면 한 장, 빈 프로젝트 포함, 첫 화면은 섹션 맨 위) */}
       {DESIGN_PROJECTS.map((p, i) => (
         // 멈추는 자리 표시 (화면 i + 1장째 위치)
-        <div key={p.title} className="pj__step" style={{ top: `${(i + 1) * 100}vh` }} aria-hidden="true" />
+        <div key={p.title || 'empty'} className="pj__step" style={{ top: `${(i + 1) * 100}vh` }} aria-hidden="true" />
       // 반복 끝
       ))}
 
-      {/* 화면에 붙어 있는 무대 (스크롤해도 화면 4장 동안 그대로) */}
+      {/* 화면에 붙어 있는 무대 (스크롤해도 화면 5장 동안 그대로) */}
       <div ref={stageRef} className="pj__stage">
         {/* 왼쪽 큰 글자 MY */}
         <h2 className="pj__word pj__word--my" aria-label="MY PROJECTS">MY</h2>
         {/* 오른쪽 큰 글자 PROJECTS (넓은 칸 위에 겹침) */}
         <p className="pj__word pj__word--projects" aria-hidden="true">PROJECTS</p>
 
-        {/* 좁은 칸 3개: 첫 화면에서는 띠, 큰 창에서는 창 위쪽 가로 띠 (지금 프로젝트는 파랗게) */}
+        {/* 카드 4장: 첫 화면은 띠(왼쪽이 맨 앞), 큰 창은 맨 앞 카드가 창 본문·나머지는 창 위쪽 띠 (위치·크기·쌓임은 GSAP) */}
         {DESIGN_PROJECTS.map((p, i) => (
-          // 좁은 칸 하나 (프로젝트 썸네일, 위치·크기는 GSAP)
-          <div key={p.title} className={`pj__card pj__card--narrow${step - 1 === i ? ' is-current' : ''}`} style={narrowA(i)} aria-hidden="true">
+          // 카드 하나 (처음 자리 = 첫 화면 띠, 첫 프로젝트가 맨 앞)
+          <div key={p.title || 'empty'} className={`pj__card${p.empty ? ' is-empty' : ''}`} style={{ ...stripPos(slotOf(i, 0)), zIndex: COUNT - slotOf(i, 0) }}>
             {/* 썸네일 (이미지 → 없으면 영상 썸네일) */}
             {thumbOf(p) && <img src={thumbOf(p)} alt="" />}
-          {/* 좁은 칸 끝 */}
+            {/* 빈 프로젝트: 피그마 선택 틀처럼 네 모서리 네모 + 가운데 + 표시 */}
+            {p.empty && (
+              // 선택 틀 장식 묶음 (읽지 않음)
+              <span className="pj__next" aria-hidden="true">
+                {/* 왼쪽 위 모서리 네모 */}
+                <span className="pj__handle pj__handle--tl" />
+                {/* 오른쪽 위 모서리 네모 */}
+                <span className="pj__handle pj__handle--tr" />
+                {/* 왼쪽 아래 모서리 네모 */}
+                <span className="pj__handle pj__handle--bl" />
+                {/* 오른쪽 아래 모서리 네모 */}
+                <span className="pj__handle pj__handle--br" />
+                {/* 가운데 + 표시 */}
+                <span className="pj__plus" />
+              {/* 장식 묶음 끝 */}
+              </span>
+            // 조건 끝
+            )}
+            {/* 큰 창 맨 앞 카드이고 아직 재생 전이면: 창 전체가 재생 버튼 (빈 프로젝트는 없음) */}
+            {step - 1 === i && !p.empty && playing !== i && (
+              // 재생 버튼 (창을 꽉 덮음)
+              <button type="button" className="pj__play" onClick={() => setPlaying(i)} aria-label={`${p.title} 영상 재생`}>
+                {/* 가운데 재생 표시 */}
+                <span className="pj__play-icon" aria-hidden="true" />
+              {/* 재생 버튼 끝 */}
+              </button>
+            // 조건 끝
+            )}
+            {/* 재생 중이면: 구글 드라이브 영상 (창을 꽉 채움) */}
+            {step - 1 === i && !p.empty && playing === i && (
+              // 영상
+              <iframe className="pj__video" src={p.video} title={`${p.title} 영상`} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+            // 조건 끝
+            )}
+          {/* 카드 끝 */}
           </div>
         // 반복 끝
         ))}
-
-        {/* 넓은 칸: 첫 화면에서는 띠 오른쪽, 큰 창에서는 창 본문 (누르면 창 안에서 영상 재생) */}
-        <div className="pj__card pj__card--wide" style={WIDE_A}>
-          {/* 프로젝트마다 이미지 한 장 (지금 프로젝트만 보임) */}
-          {DESIGN_PROJECTS.map((p, i) => (
-            // 이미지 자리 (없으면 회색)
-            <span key={p.title} className="pj__shot" style={{ opacity: i === 0 ? 1 : 0 }}>
-              {/* 썸네일 (이미지 → 없으면 영상 썸네일) */}
-              {thumbOf(p) && <img src={thumbOf(p)} alt="" />}
-            {/* 이미지 자리 끝 */}
-            </span>
-          // 반복 끝
-          ))}
-          {/* 큰 창이고 아직 재생 전이면: 창 전체가 재생 버튼 */}
-          {step > 0 && playing !== step - 1 && (
-            // 재생 버튼 (창을 꽉 덮음)
-            <button type="button" className="pj__play" onClick={() => setPlaying(step - 1)} aria-label={`${current.title} 영상 재생`}>
-              {/* 가운데 재생 표시 */}
-              <span className="pj__play-icon" aria-hidden="true" />
-            {/* 재생 버튼 끝 */}
-            </button>
-          // 조건 끝
-          )}
-          {/* 재생 중이면: 구글 드라이브 영상 (창을 꽉 채움, 1920×1080 비율) */}
-          {step > 0 && playing === step - 1 && (
-            // 영상
-            <iframe className="pj__video" src={current.video} title={`${current.title} 영상`} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
-          // 조건 끝
-          )}
-        {/* 넓은 칸 끝 */}
-        </div>
 
         {/* 큰 창 왼쪽: 제목 + 한 줄 소개 (창 위에 겹침) */}
         <div className="pj__info" aria-live="polite">

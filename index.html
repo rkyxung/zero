@@ -2,9 +2,47 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- 아이폰·아이패드 아이콘 (iOS는 SVG 파비콘을 못 읽고 이 PNG를 씀, 흰 배경 180 × 180 / PC 탭은 아래 SVG라 흰 네모 안 생김) -->
+    <link rel="apple-touch-icon" href="/favicon.png" />
+    <!-- 파비콘 (밝은 테마: 검정) -->
+    <link id="favicon" rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // 다크 테마면 흰색 파비콘으로 바꾸고, 테마가 바뀌면 바로 따라 바뀜 (SVG 안의 다크모드 규칙은 크롬이 캐시해서 잘 안 바뀌기 때문)
+      (function () {
+        // 파비콘 태그
+        var link = document.getElementById('favicon');
+        // 검정 파비콘 주소 (배포 경로 /zero/ 포함, Vite가 넣어줌)
+        var light = link.href;
+        // 흰색 파비콘 주소 (같은 폴더의 favicon-dark.svg)
+        var dark = light.replace('favicon.svg', 'favicon-dark.svg');
+        // 브라우저·OS 다크 테마 감지
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        // 테마에 맞는 파비콘으로 바꾸는 함수
+        var apply = function () { link.href = mq.matches ? dark : light; };
+        // 처음 한 번 적용
+        apply();
+        // 테마가 바뀌면 다시 적용
+        mq.addEventListener('change', apply);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>zero</title>
+    <title>ZERO</title>
+    <!-- 검색 결과·링크 미리보기 설명 -->
+    <meta name="description" content="2026 portfolio" />
+    <!-- 링크 공유 미리보기 (OG): 이미지 없이 제목 + 한 줄 설명만 -->
+    <meta property="og:type" content="website" />
+    <!-- 미리보기 제목 -->
+    <meta property="og:title" content="ZERO" />
+    <!-- 미리보기 한 줄 설명 -->
+    <meta property="og:description" content="2026 portfolio" />
+    <!-- 미리보기 주소 -->
+    <meta property="og:url" content="https://rkyxung.github.io/zero/" />
+    <!-- 트위터(X) 미리보기: 이미지 없는 작은 카드 -->
+    <meta name="twitter:card" content="summary" />
+    <!-- 트위터 미리보기 제목 -->
+    <meta name="twitter:title" content="ZERO" />
+    <!-- 트위터 미리보기 설명 -->
+    <meta name="twitter:description" content="2026 portfolio" />
   </head>
   <body>
     <div id="app"></div>

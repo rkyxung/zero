@@ -12,7 +12,7 @@ $line: #000; // 칸·창 테두리 검정 (와이어프레임)
 
 .pj { // 섹션 전체
   position: relative; // 멈추는 자리(pj__step) 배치 기준
-  height: calc(100vh * 4); // 화면 4장 (첫 화면 + 프로젝트 3개)
+  height: calc(100vh * 5); // 화면 5장 (첫 화면 + 프로젝트 4개, 빈 프로젝트 포함)
 } // .pj 끝
 
 .pj--designer { // 디자이너 프로젝트
@@ -33,13 +33,14 @@ $line: #000; // 칸·창 테두리 검정 (와이어프레임)
   top: 0; // 화면 맨 위에 붙음
   height: 100vh; // 화면 한 장
   overflow: clip; // 무대 밖으로 나간 글자 숨김 (sticky를 깨지 않는 자르기)
+  perspective: vw(1600); // 원근 거리 (카드가 깊이 방향으로 쌓여 보이게, 작을수록 원근이 강함)
 } // 무대 끝
 
 // ----- 양옆 큰 글자 MY / PROJECTS -----
 .pj__word { // 큰 글자 공통
   position: absolute; // 무대 기준 배치
   top: vh(507); // 글자 가운데 y 507px (와이어프레임)
-  z-index: 2; // 넓은 칸 위에 겹침 (PROJECTS가 칸을 덮음)
+  z-index: 5; // 카드 위에 겹침 (PROJECTS가 칸을 덮음, 카드 z-index 1~4보다 위)
   margin: 0; // 기본 여백 제거
   font-family: var(--font-designer); // SUIT
   font-size: vw(120); // 120px
@@ -62,29 +63,69 @@ $line: #000; // 칸·창 테두리 검정 (와이어프레임)
 // ----- 띠 칸 / 큰 창 (위치·크기는 JSX의 GSAP이 % 값으로 움직임) -----
 .pj__card { // 칸 공통
   position: absolute; // 무대 기준 배치
-  box-sizing: border-box; // 테두리를 크기 안에 포함
   display: block; // 상자
   overflow: hidden; // 이미지가 칸 밖으로 안 나가게
-  background: $card-bg; // 회색
-  border: 1px solid $line; // 얇은 검정 테두리
+  background: $card-bg; // 회색 (빈 프로젝트는 이 색 그대로 / 테두리 없음)
 } // 칸 공통 끝
 
-.pj__card--narrow { // 좁은 칸 (큰 창에서는 창 위쪽 가로 띠)
-  z-index: 1; // 넓은 칸과 같은 높이
-  transition: background-color 0.3s; // 지금 프로젝트 표시 색 부드럽게
-} // 좁은 칸 끝
+.pj__card.is-empty { // 빈 프로젝트 = 피그마 선택 틀 (NEXT PROJECT)
+  box-sizing: border-box; // 선을 크기 안에 포함
+  overflow: visible; // 모서리 네모가 칸 밖으로 반쯤 나오게
+  background: $paper; // 배경과 같은 색 (회색 없음)
+  border: vw(3) solid $blue; // 파란 선택 선 3px
+} // 빈 프로젝트 끝
 
-.pj__card--narrow + .pj__card--narrow { // 두 번째 좁은 칸부터
-  margin-left: -1px; // 테두리 두 줄이 겹쳐 한 줄로 보이게
-} // 겹침 끝
+.pj__next { // 선택 틀 장식 묶음
+  position: absolute; // 칸 기준
+  inset: 0; // 칸을 꽉 채움
+} // 장식 묶음 끝
 
-.pj.is-open .pj__card--narrow.is-current { // 큰 창일 때 지금 프로젝트 띠
-  background: rgba($blue, 0.4); // 포인트 파랑 40% (메뉴 현재 항목과 같은 색)
-} // 지금 프로젝트 띠 끝
+.pj__handle { // 모서리 네모 (피그마 크기 조절 손잡이)
+  position: absolute; // 칸 기준
+  width: vw(23); // 23px
+  height: vw(23); // 23px (정사각형)
+  box-sizing: border-box; // 선을 크기 안에 포함
+  border: vw(2) solid $blue; // 파란 선 2px
+  background: $paper; // 속은 배경색
+  transform: translate(-50%, -50%); // 네모 가운데를 모서리에 맞춤
+} // 모서리 네모 끝
 
-.pj__card--wide { // 넓은 칸 = 큰 창 본문
-  z-index: 1; // 좁은 칸과 같은 높이
-} // 넓은 칸 끝
+.pj__handle--tl { left: 0; top: 0; } // 왼쪽 위
+.pj__handle--tr { left: 100%; top: 0; } // 오른쪽 위
+.pj__handle--bl { left: 0; top: 100%; } // 왼쪽 아래
+.pj__handle--br { left: 100%; top: 100%; } // 오른쪽 아래
+
+.pj__plus { // 가운데 + 표시
+  position: absolute; // 칸 기준
+  left: 50%; // 가로 가운데
+  top: 50%; // 세로 가운데
+  width: vw(76); // 76px
+  height: vw(76); // 76px (정사각형)
+  transform: translate(-50%, -50%); // 정가운데
+} // + 표시 끝
+
+.pj__plus::before, // + 가로줄
+.pj__plus::after { // + 세로줄
+  content: ''; // 빈 내용
+  position: absolute; // + 표시 기준
+  background: $blue; // 파란색
+} // 줄 공통 끝
+
+.pj__plus::before { // 가로줄
+  left: 0; // 왼쪽 끝부터
+  top: 50%; // 세로 가운데
+  width: 100%; // 76px
+  height: vw(6); // 두께 6px
+  transform: translateY(-50%); // 가운데 맞춤
+} // 가로줄 끝
+
+.pj__plus::after { // 세로줄
+  left: 50%; // 가로 가운데
+  top: 0; // 위 끝부터
+  width: vw(6); // 두께 6px
+  height: 100%; // 76px
+  transform: translateX(-50%); // 가운데 맞춤
+} // 세로줄 끝
 
 .pj__play { // 재생 버튼 (큰 창을 꽉 덮음, 누르면 창 안에서 영상 재생)
   position: absolute; // 넓은 칸 기준
@@ -147,26 +188,19 @@ $line: #000; // 칸·창 테두리 검정 (와이어프레임)
   background: #000; // 불러오는 동안 검정
 } // 영상 끝
 
-.pj__card img, // 좁은 칸 썸네일
-.pj__shot img { // 큰 창 썸네일
+.pj__card img { // 카드 썸네일
   display: block; // 아래 빈틈 제거
   width: 100%; // 칸 너비 꽉 채움
   height: 100%; // 칸 높이 꽉 채움
   object-fit: cover; // 비율 유지하며 채움
 } // 썸네일 끝
 
-.pj__shot { // 큰 창 안 프로젝트 이미지 자리 (프로젝트마다 하나, 겹쳐 있음)
-  position: absolute; // 넓은 칸을 꽉 채움
-  inset: 0; // 네 변 0
-  background: $card-bg; // 이미지가 없으면 회색
-} // 이미지 자리 끝
-
 // ----- 큰 창 옆 글자 (두 번째 화면) -----
 .pj__info { // 제목 + 소개 묶음
   position: absolute; // 무대 기준 배치
   left: vw(121); // 왼쪽 121px (와이어프레임, 창 위에 겹침)
   top: vh(518); // 제목 위쪽 518px
-  z-index: 2; // 큰 창 위에 보임
+  z-index: 6; // 큰 창 위에 보임 (카드 z-index 1~4보다 위)
   opacity: 0; // 첫 화면에서는 숨김 (나타나는 움직임은 GSAP)
   pointer-events: none; // 큰 창 클릭 방해하지 않음
 } // 제목 묶음 끝
@@ -192,7 +226,7 @@ $line: #000; // 칸·창 테두리 검정 (와이어프레임)
   position: absolute; // 무대 기준 배치
   left: vw(1589); // 왼쪽 1589px (와이어프레임)
   bottom: vh(1080 - 852); // 아래 끝을 창 아래 끝(852px)에 맞춤
-  z-index: 2; // 위에 보임
+  z-index: 6; // 위에 보임 (카드 z-index 1~4보다 위)
   margin: 0; // 기본 여백 제거
   padding: 0; // 기본 여백 제거
   list-style: none; // 목록 점 제거
@@ -226,8 +260,6 @@ $pr-dim: rgba($paper, 0.55); // 흐린 글자 (#F2F2F2 55%)
 .pr__stage { // 무대 (드래그 받는 곳)
   position: absolute; // 섹션을 꽉 채움
   inset: 0; // 네 변 0
-  perspective: vw(1700); // 원근감 (가까운 카드는 크게, 먼 카드는 작게)
-  perspective-origin: 50% 38%; // 시선 높이 (뒤쪽 카드가 제목 뒤 위쪽으로 보이게)
   cursor: grab; // 잡을 수 있는 커서
   touch-action: pan-y; // 터치로 가로 드래그는 회전, 세로는 그대로
   user-select: none; // 끄는 동안 글자 선택 안 되게
@@ -237,35 +269,12 @@ $pr-dim: rgba($paper, 0.55); // 흐린 글자 (#F2F2F2 55%)
   cursor: grabbing; // 잡은 커서
 } // 끄는 중 끝
 
-// ----- 가운데 위 제목 -----
-.pr__head { // 제목 묶음
-  position: absolute; // 무대 기준 배치
-  left: 50%; // 가운데
-  top: vh(304); // 위에서 304px (제목 가운데 y 324)
-  z-index: 2; // 뒤쪽 카드 위에 보임
-  transform: translateX(-50%); // 가운데 정렬
-  text-align: center; // 글자 가운데
-  pointer-events: none; // 드래그 방해하지 않음
-} // 제목 묶음 끝
-
-.pr__title { // 큰 제목 {MY PROJECTS}
-  margin: 0; // 기본 여백 제거
-  font-size: vw(40); // 40px
-  font-weight: 400; // Regular
-  letter-spacing: 0; // 자간 0
-  line-height: 1; // 줄 높이 = 글자 크기
-  white-space: nowrap; // 줄바꿈 방지
-} // 제목 끝
-
-.pr__brace { // 중괄호
-  color: $blue; // 포인트 파랑
-} // 중괄호 끝
-
 // ----- 원통 -----
 .pr__ring-wrap { // 원통 묶음 (상세가 열리면 GSAP으로 커지며 흐려짐)
   position: absolute; // 무대 기준
   inset: 0; // 꽉 채움
-  transform-style: preserve-3d; // 안쪽 3D 유지
+  perspective: vw(1700); // 원근감 (가까운 카드는 크게, 먼 카드는 작게 / 무대에서 여기로 옮김: 상세가 열릴 때 blur를 줘도 원통 3D가 납작해지지 않게)
+  perspective-origin: 50% 38%; // 시선 높이 (무대와 같은 크기라 전과 똑같이 보임)
   pointer-events: none; // 빈 곳은 클릭을 가로채지 않음 (3D에서 카드보다 앞에 놓여 클릭을 막는 것 방지, 카드는 JSX가 auto로 켬)
 } // 원통 묶음 끝
 
@@ -298,9 +307,6 @@ $pr-dim: rgba($paper, 0.55); // 흐린 글자 (#F2F2F2 55%)
 .pr__face { // 카드 앞·뒷면 공통
   position: absolute; // 카드를 꽉 채움
   inset: 0; // 네 변 0
-  box-sizing: border-box; // 테두리를 크기 안에
-  border: 1px solid $pr-line; // 얇은 테두리
-  border-radius: vw(14); // 둥근 모서리 (레퍼런스)
   background: $pr-panel; // 패널 배경
   backface-visibility: hidden; // 뒤집힌 면은 안 보이게 (앞뒷면이 따로 보이도록)
   filter: brightness(var(--lit, 1)); // 뒤쪽 카드일수록 어둡게 (JSX가 카드에 --lit 값을 넣음)
@@ -308,13 +314,12 @@ $pr-dim: rgba($paper, 0.55); // 흐린 글자 (#F2F2F2 55%)
 } // 면 공통 끝
 
 .pr__face--front { // 앞면 (썸네일이 꽉 차고 글자가 위에 겹침)
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s; // 올렸을 때 살짝 떠오름
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); // 올렸을 때 살짝 떠오름
 } // 앞면 끝
 
 .pr__card:hover .pr__face--front, // 마우스를 올린 카드
 .pr__card:focus-visible .pr__face--front { // 키보드로 온 카드
   transform: translateY(#{vw(-8)}); // 8px 위로
-  border-color: $blue; // 파란 테두리
 } // 올린 카드 끝
 
 .pr__card:focus-visible { // 키보드 포커스
@@ -331,47 +336,12 @@ $pr-dim: rgba($paper, 0.55); // 흐린 글자 (#F2F2F2 55%)
   background: #3A3B3E; // 회색 (이미지 없을 때)
 } // 썸네일 끝
 
-.pr__caption { // 글자 묶음 (썸네일 아래쪽 위에 겹침)
-  position: absolute; // 앞면 기준
-  left: 0; // 왼쪽 끝
-  right: 0; // 오른쪽 끝
-  bottom: 0; // 아래 끝
-  display: flex; // 세로 배치
-  flex-direction: column; // 위에서 아래로
-  padding: vw(56) vw(24) vw(20); // 위는 그라데이션 자리, 좌우 24px, 아래 20px
-  background: linear-gradient(180deg, transparent, rgba($ink, 0.85)); // 아래로 갈수록 어두워져 글자가 잘 보임
-} // 글자 묶음 끝
-
-.pr__thumb img, // 카드 썸네일
-.pr__panel--shot img { // 상세 이미지
+.pr__thumb img { // 카드 썸네일
   display: block; // 아래 빈틈 제거
   width: 100%; // 꽉 채움
   height: 100%; // 꽉 채움
   object-fit: cover; // 비율 유지하며 채움
 } // 이미지 끝
-
-.pr__num { // 카드 번호 // 01
-  font-size: vw(14); // 14px
-  color: $blue; // 포인트 파랑
-} // 번호 끝
-
-.pr__name { // 카드 제목
-  margin-top: vw(4); // 번호와 4px
-  font-size: vw(24); // 24px
-  line-height: 1.3; // 줄 높이
-  white-space: nowrap; // 한 줄
-  overflow: hidden; // 넘치면 자름
-  text-overflow: ellipsis; // … 표시
-} // 제목 끝
-
-.pr__stack { // 카드 기술 한 줄
-  margin-top: vw(4); // 제목과 4px
-  font-size: vw(14); // 14px
-  color: $pr-dim; // 흐린 글자
-  white-space: nowrap; // 한 줄
-  overflow: hidden; // 넘치면 자름
-  text-overflow: ellipsis; // … 표시
-} // 기술 끝
 
 .pr__card.is-empty .pr__thumb { // 빈 자리 카드 썸네일
   background: repeating-linear-gradient(45deg, #2A2B2E 0 #{vw(10)}, #232427 #{vw(10)} #{vw(20)}); // 빗금 (채워질 자리 표시)
@@ -390,87 +360,89 @@ $pr-dim: rgba($paper, 0.55); // 흐린 글자 (#F2F2F2 55%)
   pointer-events: none; // 드래그 방해하지 않음
 } // 안내 끝
 
-// ----- 상세 패널 (카드를 눌렀을 때) -----
-.pr__detail { // 상세 전체
-  position: absolute; // 무대를 꽉 채움
-  inset: 0; // 네 변 0
-  z-index: 5; // 원통·제목 위
-  cursor: default; // 기본 커서
-} // 상세 끝
-
-.pr__panel { // 패널 공통
+// ----- 상세 모달 (카드를 눌렀을 때, 아래에서 올라옴: 움직임은 JSX의 GSAP) -----
+.pr__modal { // 모달 (너비는 영상 크기에 맞춤, 가로 가운데, 위아래 자리는 그대로)
   position: absolute; // 무대 기준
-  top: vh(288); // 위에서 288px (504 높이가 화면 세로 가운데)
-  height: vw(504); // 높이 504px (이미지 896×504 = 1920×1080 비율, vw라 비율 유지)
-  box-sizing: border-box; // 테두리·여백을 크기 안에
-  padding: vw(28); // 안쪽 여백 28px
-  border: 1px solid $pr-line; // 얇은 테두리
-  border-radius: vw(16); // 둥근 모서리
-  background: $pr-panel; // 패널 배경
-  overflow: hidden; // 넘치면 자름
-} // 패널 공통 끝
+  left: 0; // 왼쪽 끝 (margin auto로 가운데)
+  right: 0; // 오른쪽 끝 (margin auto로 가운데)
+  width: calc((80vh - #{vw(64)} - 1px - #{vw(48)}) * 16 / 9 + #{vw(48)}); // 영상 너비 + 좌우 여백 48 (영상 높이 = 모달 80vh - 바 64 - 선 1px - 위아래 여백 48)
+  max-width: calc(100% - #{vw(240)}); // 좁은 화면에서도 좌우 120px은 남김
+  margin: 0 auto; // 가로 가운데
+  top: 10%; // 위 여백 10%
+  z-index: 5; // 원통 위
+  height: 80%; // 무대 높이 80%
+  perspective: vw(2600); // 뒤집힐 때 원근감 (너무 과하지 않게 멀리서 봄)
+  cursor: default; // 기본 커서 (원통 잡기 커서 아님)
+  user-select: text; // 글자 선택 가능 (무대의 선택 막기를 풀어줌)
+} // 모달 끝
 
-.pr__panel--shot { // 왼쪽 이미지 패널 (x 160 ~ 1056, 896×504 = 1920×1080 비율)
-  left: vw(160); // 왼쪽 160px
-  width: vw(896); // 너비 896px
-  padding: 0; // 이미지는 꽉 채움
-  background: #3A3B3E; // 이미지 없을 때 회색
-} // 이미지 패널 끝
+.pr__flip { // 뒤집히는 묶음 (앞면 · 뒷면을 겹쳐 둠, 회전은 JSX의 GSAP)
+  position: absolute; // 모달 기준
+  inset: 0; // 꽉 채움
+  transform-style: preserve-3d; // 앞뒷면을 3D로
+} // 묶음 끝
 
-.pr__panel--text { // 오른쪽 설명 패널 (x 1080 ~ 1760)
-  left: vw(1080); // 왼쪽 1080px (이미지와 24px 간격)
-  width: vw(680); // 너비 680px
-  overflow-y: auto; // 내용이 길면 패널 안에서 스크롤
-} // 설명 패널 끝
+.pr__side { // 앞면·뒷면 공통
+  position: absolute; // 묶음 기준
+  inset: 0; // 꽉 채움
+  display: flex; // 위 바 + 내용을 세로로
+  flex-direction: column; // 세로로 쌓음
+  background: $pr-panel; // 패널 배경 #212224 (모서리 둥글기 없음)
+  backface-visibility: hidden; // 뒤집힌 면은 안 보이게
+} // 면 공통 끝
 
-.pr__label { // 패널 머리말 (// info, project 01 / 09)
-  margin: 0 0 vh(14); // 아래 14px
-  font-size: vw(13); // 13px
-  letter-spacing: 0.15em; // 넓은 자간
-  color: $blue; // 포인트 파랑
-} // 머리말 끝
+.pr__side--back { // 뒷면 (코드리뷰)
+  transform: rotateY(180deg); // 뒤집어 붙임 (모달이 180° 돌면 바로 보임)
+} // 뒷면 끝
 
-.pr__meta { // 기간·역할
-  display: grid; // 이름 | 값 두 칸
-  grid-template-columns: auto 1fr; // 이름은 내용만큼, 값은 나머지
-  gap: vh(8) vw(16); // 줄 8px, 칸 16px
-  margin: 0 0 vh(16); // 아래 16px
-  font-size: vw(14); // 14px
-} // 정보 끝
-
-.pr__meta dt { // 이름 (period, role)
-  color: $pr-dim; // 흐린 글자
-} // 이름 끝
-
-.pr__meta dd { // 값
-  margin: 0; // 기본 여백 제거
-} // 값 끝
-
-.pr__tags { // 기술 태그 목록
+.pr__bar-btns { // 바 오른쪽 버튼 묶음 (code()/video() + ×)
   display: flex; // 가로로
-  flex-wrap: wrap; // 넘치면 다음 줄
-  gap: vw(8); // 태그 사이 8px
-  margin: 0 0 vh(22); // 아래 22px
-  padding: 0; // 기본 여백 제거
-  list-style: none; // 점 제거
-} // 태그 목록 끝
+  align-items: center; // 세로 가운데
+  gap: vw(10); // 버튼 사이 10px
+} // 버튼 묶음 끝
 
-.pr__tags li { // 태그 하나
-  padding: vh(6) vw(12); // 안쪽 여백
-  border: 1px solid $pr-line; // 얇은 테두리
-  border-radius: vw(999); // 알약 모양
-  font-size: vw(13); // 13px
-} // 태그 끝
+.pr__flip-btn { // code() / video() 버튼
+  height: vw(36); // × 버튼과 같은 높이
+  padding: 0 vw(16); // 좌우 여백
+  border: 1px solid rgba($paper, 0.18); // 얇은 테두리
+  border-radius: vw(18); // 알약 모양
+  background: transparent; // 바탕 없음
+  color: $paper; // 글자색
+  font: inherit; // 글꼴 따라감
+  font-size: vw(14); // 14px
+  cursor: pointer; // 누를 수 있음
+  transition: border-color 0.25s, background-color 0.25s; // 올렸을 때 색
+} // 전환 버튼 끝
 
-.pr__close { // 닫기 버튼 ×
-  position: absolute; // 패널 오른쪽 위
-  top: vw(18); // 위 18px
-  right: vw(18); // 오른쪽 18px
+.pr__flip-btn:hover, // 올렸을 때
+.pr__flip-btn:focus-visible { // 키보드
+  border-color: $blue; // 파란 테두리
+  background: $blue; // 파란 바탕
+  outline: none; // 기본 테두리 대신
+} // 강조 끝
+
+.pr__bar { // 위쪽 고정 바 (경로 글씨 + 닫기)
+  flex: none; // 줄어들지 않음
+  display: flex; // 가로로
+  align-items: center; // 세로 가운데
+  justify-content: space-between; // 경로는 왼쪽, ×는 오른쪽
+  height: vw(64); // 바 높이 64px
+  padding: 0 vw(16) 0 vw(24); // 좌우 여백 (왼쪽 24px = 영상 왼쪽 선과 맞춤)
+  border-bottom: 1px solid rgba($paper, 0.08); // 아래 얇은 선
+} // 바 끝
+
+.pr__crumb { // 경로 글씨 (project() / 이름)
+  font-size: vw(14); // 14px
+  color: $pr-dim; // 흐린 글자
+} // 경로 끝
+
+.pr__close { // 닫기 버튼 × (바 오른쪽)
   width: vw(36); // 36px
   height: vw(36); // 정사각형
-  border: 1px solid $pr-line; // 얇은 테두리
+  padding: 0; // 기본 여백 제거
+  border: 1px solid rgba($paper, 0.18); // 얇은 테두리
   border-radius: 50%; // 동그라미
-  background: none; // 배경 없음
+  background: transparent; // 바탕 없음
   color: $paper; // 글자색
   font: inherit; // 글꼴 따라감
   font-size: vw(20); // 20px
@@ -480,99 +452,38 @@ $pr-dim: rgba($paper, 0.55); // 흐린 글자 (#F2F2F2 55%)
 } // 닫기 끝
 
 .pr__close:hover, // 올렸을 때
-.pr__close:focus-visible, // 키보드
-.pr__nav button:hover, // 이전/다음 올렸을 때
-.pr__nav button:focus-visible { // 이전/다음 키보드
+.pr__close:focus-visible { // 키보드
   border-color: $blue; // 파란 테두리
   color: $blue; // 파란 글자
   outline: none; // 기본 테두리 대신
 } // 강조 끝
 
-.pr__d-title { // 상세 제목
-  margin: 0 vw(40) vh(12) 0; // 닫기 버튼 자리 비움, 아래 12px
-  font-size: vw(30); // 30px
-  font-weight: 400; // Regular
-  line-height: 1.25; // 줄 높이
-  letter-spacing: -0.02em; // 자간 -2%
-} // 상세 제목 끝
+.pr__pane { // 스크롤되는 내용 칸
+  flex: 1; // 바 아래 남은 높이 전부
+  min-height: 0; // flex 안에서 스크롤되게
+  overflow-x: hidden; // 가로 스크롤 없음
+  overflow-y: auto; // 세로 스크롤
+  overscroll-behavior: contain; // 끝까지 가도 페이지로 안 넘어감
+  scrollbar-width: thin; // 얇은 스크롤바
+  scrollbar-color: rgba($paper, 0.25) transparent; // 스크롤바 색
+  outline: none; // 포커스 테두리 없음
+  container-type: size; // 이 칸의 높이를 안쪽에서 cqh로 쓰게 (영상이 칸 높이 안에 다 들어오도록)
+} // 내용 칸 끝
 
-.pr__d-summary { // 상세 한 줄 소개
-  margin: 0 0 vh(22); // 아래 22px
-  font-family: var(--font-developer); // JetBrains Mono (개발자 폰트 통일)
-  font-size: vw(15); // 15px
-  line-height: 1.6; // 줄 높이
-  color: rgba($paper, 0.85); // 살짝 흐리게
-} // 소개 끝
+.pr__page { // 내용 안쪽 여백
+  max-width: calc((100cqh - #{vw(48)}) * 16 / 9); // 영상(16:9)이 스크롤 없이 칸 높이 안에 다 보이는 너비 (위아래 여백 24 + 24, 좌우 여백은 padding이 따로 더함)
+  margin: 0 auto; // 남는 폭은 양옆으로 나눠 가운데 정렬
+  padding: vw(24) vw(24) vw(48); // 위 24 · 좌우 24 · 아래 48px (영상 둘레 여백을 줄임)
+} // 안쪽 끝
 
-.pr__d-list { // 상세 주요 내용
-  margin: 0 0 vh(22); // 아래 22px
-  padding: 0; // 기본 여백 제거
-  list-style: none; // 점 제거
-  font-family: var(--font-developer); // JetBrains Mono (개발자 폰트 통일)
-  font-size: vw(13.5); // 13.5px
-  line-height: 1.6; // 줄 높이
-  color: $pr-dim; // 흐린 글자
-} // 주요 내용 끝
+.pr__media { // 영상 자리 (폭 꽉 채움 16:9)
+  position: relative; // 영상 기준
+  aspect-ratio: 16 / 9; // 16:9
+  overflow: hidden; // 영상이 밖으로 안 나가게
+  background: #000; // 영상 뒤 검정
+} // 영상 자리 끝
 
-.pr__d-list li { // 내용 한 줄
-  position: relative; // 앞 표시 배치 기준
-  padding-left: vw(16); // 앞 표시 자리
-  margin-bottom: vh(8); // 줄 사이 8px
-} // 한 줄 끝
-
-.pr__d-list li::before { // 앞 표시 >
-  content: '>'; // 터미널 프롬프트 모양
-  position: absolute; // 왼쪽에 붙임
-  left: 0; // 왼쪽 끝
-  color: $blue; // 포인트 파랑
-  font-family: var(--font-developer); // JetBrains
-} // 앞 표시 끝
-
-.pr__links { // 링크들
-  display: flex; // 가로로
-  gap: vw(18); // 사이 18px
-  margin: 0; // 기본 여백 제거
-  font-size: vw(14); // 14px
-} // 링크들 끝
-
-.pr__links a { // 링크 하나
-  color: $paper; // 글자색
-  text-decoration: none; // 밑줄 없음
-  border-bottom: 1px solid $pr-dim; // 얇은 밑줄
-  transition: color 0.25s, border-color 0.25s; // 올렸을 때 색
-} // 링크 끝
-
-.pr__links a:hover, // 올렸을 때
-.pr__links a:focus-visible { // 키보드
-  color: $blue; // 파란 글자
-  border-color: $blue; // 파란 밑줄
-  outline: none; // 기본 테두리 대신
-} // 링크 강조 끝
-
-.pr__nav { // 이전/다음 버튼 묶음 (패널 아래 가운데)
-  position: absolute; // 무대 기준
-  left: 50%; // 가운데
-  top: calc(#{vh(288)} + #{vw(534)}); // 패널 아래 30px (1920×1080에서 822px)
-  display: flex; // 가로로
-  gap: vw(16); // 사이 16px
-  transform: translateX(-50%); // 가운데 정렬
-} // 이전/다음 끝
-
-.pr__nav button { // 이전/다음 버튼
-  width: vw(48); // 48px
-  height: vw(48); // 정사각형
-  border: 1px solid $pr-line; // 얇은 테두리
-  border-radius: 50%; // 동그라미
-  background: $pr-panel; // 패널 배경
-  color: $paper; // 글자색
-  font: inherit; // 글꼴 따라감
-  font-size: vw(18); // 18px
-  cursor: pointer; // 누를 수 있음
-  transition: border-color 0.25s, color 0.25s; // 올렸을 때 색
-} // 버튼 끝
-
-// ----- 상세: 영상 (구글 드라이브) -----
-.pr__video { // 구글 드라이브 영상 창 (이미지 패널을 꽉 채움, 1920×1080 비율)
+.pr__video { // 구글 드라이브 영상 (영상 자리를 꽉 채움)
   display: block; // 아래 빈틈 제거
   width: 100%; // 꽉 채움
   height: 100%; // 꽉 채움
@@ -584,219 +495,326 @@ $pr-dim: rgba($paper, 0.55); // 흐린 글자 (#F2F2F2 55%)
   display: flex; // 가운데 정렬
   align-items: center; // 세로 가운데
   justify-content: center; // 가로 가운데
-  height: 100%; // 패널 꽉 채움
+  height: 100%; // 영상 자리 꽉 채움
   margin: 0; // 기본 여백 제거
   font-size: vw(16); // 16px
   color: $pr-dim; // 흐린 글자
 } // 안내 끝
 
-// ----- 상세: video() / code() 바꾸기 버튼 -----
-.pr__view { // 버튼 묶음 (영상 패널 왼쪽 위 바깥)
-  position: absolute; // 무대 기준
-  left: vw(160); // 영상 패널 왼쪽 선과 맞춤
-  top: calc(#{vh(288)} - #{vw(52)}); // 패널 위 12px 띄움 (버튼 높이 40px)
-  display: flex; // 가로로
-  gap: vw(8); // 사이 8px
-} // 버튼 묶음 끝
+.pr__cols { // 영상 아래 2단
+  display: grid; // 격자
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); // 왼쪽 넓게 · 오른쪽 좁게
+  gap: vw(40); // 단 사이 40px
+  margin-top: vw(28); // 영상과 28px
+} // 2단 끝
 
-.pr__view button { // 버튼 하나
-  height: vw(40); // 높이 40px
-  padding: 0 vw(16); // 좌우 16px
-  border: 1px solid $pr-line; // 얇은 테두리
-  border-radius: vw(999); // 알약 모양
-  background: $pr-panel; // 패널 배경
-  color: $pr-dim; // 흐린 글자
-  font: inherit; // JetBrains
+.pr__num { // 번호 (// 01)
+  margin: 0; // 기본 여백 제거
   font-size: vw(14); // 14px
-  cursor: pointer; // 누를 수 있음
-  transition: color 0.25s, border-color 0.25s, background-color 0.25s; // 바뀔 때 부드럽게
-} // 버튼 끝
+  color: $blue; // 파랑
+} // 번호 끝
 
-.pr__view button:hover, // 올렸을 때
-.pr__view button:focus-visible { // 키보드
-  color: $paper; // 밝은 글자
-  border-color: $blue; // 파란 테두리
-  outline: none; // 기본 테두리 대신
-} // 강조 끝
+.pr__title { // 제목
+  margin: vw(8) 0 0; // 번호와 8px
+  font-size: vw(40); // 40px
+  font-weight: 500; // 중간 굵기
+  line-height: 1.15; // 줄 간격
+} // 제목 끝
 
-.pr__view button.is-on { // 지금 보는 화면
-  background: $blue; // 포인트 파랑
-  border-color: $blue; // 파란 테두리
-  color: $paper; // 밝은 글자
-} // 켜짐 끝
+.pr__title.is-long { // 긴 제목
+  font-size: vw(32); // 32px
+} // 긴 제목 끝
 
-// ----- 상세: 코드리뷰 (zero_2025처럼 VS Code 모양) -----
-.pr__panel--shot.is-code { // 코드리뷰일 때 왼쪽 패널
-  background: #1E1E1E; // VS Code 다크 배경
-} // 코드리뷰 패널 끝
+.pr__summary { // 한 줄 설명
+  margin: vw(14) 0 0; // 제목과 14px
+  font-size: vw(17); // 17px
+  line-height: 1.65; // 줄 간격
+  color: rgba($paper, 0.7); // 조금 흐린 글자
+} // 설명 끝
 
-.pr__panel--text { // 오른쪽 패널 (안에서 스크롤할 때 페이지로 넘어가지 않게)
-  overscroll-behavior: contain; // 끝까지 가도 페이지는 그대로
-} // 오른쪽 패널 끝
-
-.pr__editor { // 편집기 (탭 줄 + 코드 창)
-  display: flex; // 세로 배치
-  flex-direction: column; // 위에서 아래로
-  height: 100%; // 패널 꽉 채움
-} // 편집기 끝
-
-.pr__tabs { // 탭 줄
+.pr__chips { // 스킬 칩 묶음
   display: flex; // 가로로
-  flex-shrink: 0; // 줄어들지 않음
-  overflow-x: auto; // 탭이 많으면 가로 스크롤
-  background: #252526; // VS Code 탭 줄 배경
-  border-bottom: 1px solid #000; // 아래 선
-  scrollbar-width: none; // 스크롤바 숨김
-} // 탭 줄 끝
+  flex-wrap: wrap; // 넘치면 다음 줄
+  gap: vw(8); // 칩 사이 8px
+  margin-top: vw(16); // 설명과 16px
+} // 칩 묶음 끝
 
-.pr__tabs button { // 탭 하나
-  flex-shrink: 0; // 줄어들지 않음
-  padding: vw(10) vw(18); // 안쪽 여백
-  border: 0; // 기본 테두리 제거
-  border-top: 2px solid transparent; // 고른 탭 표시 자리
-  background: #2D2D2D; // 안 고른 탭 배경
-  color: #969696; // 흐린 글자
-  font: inherit; // JetBrains
-  font-size: vw(13); // 13px
-  cursor: pointer; // 누를 수 있음
-  transition: color 0.2s, background-color 0.2s; // 바뀔 때 부드럽게
-} // 탭 끝
+.pr__chip { // 스킬 칩 하나
+  padding: vw(3) vw(12); // 안쪽 여백
+  border: 1px solid rgba($paper, 0.18); // 얇은 테두리
+  border-radius: vw(14); // 둥근 칩
+  font-size: vw(14); // 14px
+  color: rgba($paper, 0.8); // 조금 흐린 글자
+} // 칩 끝
 
-.pr__tabs button:hover, // 올렸을 때
-.pr__tabs button:focus-visible { // 키보드
-  color: $paper; // 밝은 글자
+.pr__meta { // 오른쪽 정보 (기간·역할 + 링크)
+  font-size: vw(14); // 14px
+} // 정보 끝
+
+.pr__meta-row { // 정보 한 줄
+  display: flex; // 가로로
+  padding: vw(9) 0; // 위아래 9px
+  border-top: 1px solid $pr-line; // 위 얇은 선
+} // 한 줄 끝
+
+.pr__meta-key { // 정보 이름 (period, role)
+  flex: none; // 줄어들지 않음
+  width: vw(76); // 이름 칸 76px
+  color: $pr-dim; // 흐린 글자
+} // 이름 끝
+
+.pr__links { // 링크 묶음
+  display: flex; // 가로로
+  gap: vw(10); // 링크 사이 10px
+  margin-top: vw(16); // 표와 16px
+} // 링크 묶음 끝
+
+.pr__link { // 링크 버튼 (site ↗)
+  padding: vw(7) vw(14); // 안쪽 여백
+  border: 1px solid rgba($paper, 0.18); // 얇은 테두리
+  color: $paper; // 글자색
+  font-size: vw(14); // 14px
+  text-decoration: none; // 밑줄 없음
+  transition: border-color 0.25s; // 올렸을 때 색
+} // 링크 끝
+
+.pr__link:hover, // 올렸을 때
+.pr__link:focus-visible { // 키보드
+  border-color: rgba($paper, 0.5); // 테두리 진하게
   outline: none; // 기본 테두리 대신
 } // 강조 끝
 
-.pr__tabs button.is-on { // 고른 탭
-  background: #1E1E1E; // 코드 창과 같은 배경 (이어져 보임)
-  border-top-color: $blue; // 위에 파란 선
-  color: $paper; // 밝은 글자
-} // 고른 탭 끝
+.pr__link--main { // github ↗ (파란 바탕)
+  border-color: $blue; // 파란 테두리
+  background: $blue; // 파란 바탕
+} // 파란 링크 끝
 
-.pr__tabs-wait { // 불러오는 중 안내
-  padding: vw(10) vw(18); // 탭과 같은 여백
+.pr__link--main:hover, // 올렸을 때
+.pr__link--main:focus-visible { // 키보드
+  border-color: $paper; // 밝은 테두리
+} // 강조 끝
+
+.pr__built { // 만든 것 목록
+  margin-top: vw(28); // 2단과 28px
+} // 목록 끝
+
+.pr__built-label { // 목록 제목 (// what I built)
+  margin: 0 0 vw(4); // 아래 4px
+  font-size: vw(14); // 14px
+  color: $pr-dim; // 흐린 글자
+} // 목록 제목 끝
+
+.pr__detail { // 상세 한 줄
+  display: flex; // 기호 + 내용 가로로
+  gap: vw(12); // 기호와 12px
+  padding: vw(10) 0; // 위아래 10px
+  border-top: 1px solid $pr-line; // 위 얇은 선
+  font-size: vw(16); // 16px
+  line-height: 1.6; // 줄 간격
+  color: rgba($paper, 0.85); // 조금 흐린 글자
+} // 상세 줄 끝
+
+.pr__detail.is-empty { // 상세가 없을 때 (// 추가 예정)
+  color: rgba($paper, 0.4); // 더 흐린 글자
+} // 빈 상세 끝
+
+.pr__detail-mark { // › 기호
+  flex: none; // 줄어들지 않음
+  color: $blue; // 파랑
+} // 기호 끝
+
+.pr__more { // 아래에 내용이 더 있다는 안내 (scroll ↓)
+  position: absolute; // 모달 기준
+  left: 50%; // 가로 가운데
+  bottom: vw(16); // 아래 16px
+  margin: 0; // 기본 여백 제거
+  padding: vw(5) vw(12); // 안쪽 여백
+  transform: translateX(-50%); // 가운데 맞춤
+  border: 1px solid rgba($paper, 0.12); // 얇은 테두리
+  border-radius: vw(14); // 둥근 알약
+  background: $ink; // 어두운 바탕
   font-size: vw(13); // 13px
-  color: #969696; // 흐린 글자
+  color: $pr-dim; // 흐린 글자
+  opacity: 0; // 기본은 숨김
+  pointer-events: none; // 클릭 안 받음
+  transition: opacity 0.3s; // 나타나고 사라짐
 } // 안내 끝
 
-.pr__code-scroll { // 코드 창 (안에서 휠 스크롤)
-  flex: 1; // 남은 높이 채움
-  overflow: auto; // 넘치면 스크롤
-  overscroll-behavior: contain; // 끝까지 가도 페이지는 그대로
+.pr__more.is-on { // 아래에 더 있을 때
+  opacity: 1; // 보임
+} // 보임 끝
+
+// ----- 코드리뷰 (모달 뒷면) -----
+.pr__rv-empty { // 불러오는 중 / coming soon 안내
+  flex: 1; // 남은 높이 전부
+  display: flex; // 가운데 정렬
+  align-items: center; // 세로 가운데
+  justify-content: center; // 가로 가운데
+  margin: 0; // 기본 여백 제거
+  font-size: vw(16); // 16px
+  color: $pr-dim; // 흐린 글자
+} // 안내 끝
+
+.pr__tabs { // 파일 탭 줄
+  flex: none; // 줄어들지 않음
+  display: flex; // 가로로
+  overflow-x: auto; // 탭이 많으면 가로 스크롤
+  scrollbar-width: none; // 스크롤바 숨김
+  background: #1B1C1F; // 편집기 탭 줄 색
+  border-bottom: 1px solid rgba($paper, 0.08); // 아래 얇은 선
+} // 탭 줄 끝
+
+.pr__tab { // 탭 하나
+  flex: none; // 줄어들지 않음
+  padding: vw(10) vw(18); // 안쪽 여백
+  border: 0; // 기본 테두리 제거
+  border-top: 2px solid transparent; // 선택 표시 자리
+  background: transparent; // 바탕 없음
+  color: $pr-dim; // 흐린 글자
+  font: inherit; // 글꼴 따라감
+  font-size: vw(14); // 14px
+  cursor: pointer; // 누를 수 있음
+  transition: color 0.2s; // 올렸을 때 색
+} // 탭 끝
+
+.pr__tab:hover, // 올렸을 때
+.pr__tab:focus-visible { // 키보드
+  color: $paper; // 밝은 글자
+  outline: none; // 기본 테두리 대신
+} // 강조 끝
+
+.pr__tab.is-on { // 선택된 탭
+  border-top-color: $blue; // 위 파란 선
+  background: $ink; // 코드 창과 같은 바탕
+  color: $paper; // 밝은 글자
+} // 선택 끝
+
+.pr__rv { // 본문 (왼쪽 코드 · 오른쪽 설명)
+  flex: 1; // 남은 높이 전부
+  min-height: 0; // flex 안에서 스크롤되게
+  display: grid; // 격자
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); // 코드 넓게 · 설명 좁게
+} // 본문 끝
+
+.pr__rv-code, // 코드 창
+.pr__rv-desc { // 설명 글
+  min-height: 0; // 격자 안에서 스크롤되게
+  overflow-y: auto; // 세로 스크롤
+  overscroll-behavior: contain; // 끝까지 가도 페이지로 안 넘어감
+  scrollbar-width: thin; // 얇은 스크롤바
+  scrollbar-color: rgba($paper, 0.25) transparent; // 스크롤바 색
+  outline: none; // 포커스 테두리 없음
+} // 공통 끝
+
+.pr__rv-code { // 코드 창
+  background: $ink; // 편집기 바탕
 } // 코드 창 끝
 
+.pr__rv-desc { // 설명 글
+  padding: vw(24) vw(28) vw(40); // 안쪽 여백
+  border-left: 1px solid rgba($paper, 0.08); // 코드와 경계선
+} // 설명 끝
+
+// 코드 (ReviewView.jsx의 CodeView, VS Code 다크 테마 색)
 .rv-code { // 코드 묶음
   margin: 0; // 기본 여백 제거
-  padding: vw(18) vw(20) vw(18) 0; // 위아래 18px, 오른쪽 20px (왼쪽은 줄 번호)
+  padding: vw(16) 0 vw(32); // 위아래 여백
   font-family: var(--font-developer); // JetBrains Mono
-  font-size: vw(14); // 14px
-  line-height: 1.65; // 줄 높이
+  font-size: vw(13); // 13px
+  line-height: 1.75; // 줄 간격
   color: #D4D4D4; // 기본 코드 글자색
-  white-space: pre-wrap; // 긴 줄은 다음 줄로 (zero_2025 wrapLongLines)
-  word-break: break-word; // 아주 긴 단어도 자름
-  tab-size: 2; // 탭 = 공백 2칸
 } // 코드 묶음 끝
 
-.rv-code code { // 코드 (기본 글꼴 따라감)
-  font: inherit; // 위와 같은 글꼴
-} // 코드 끝
+.rv-code code { // 코드 안쪽
+  font: inherit; // 위 글꼴 그대로
+} // 안쪽 끝
 
-.rv-line { // 한 줄 (번호 | 내용)
-  display: grid; // 두 칸
-  grid-template-columns: vw(52) 1fr; // 번호 52px, 나머지 내용
+.rv-line { // 코드 한 줄
+  display: flex; // 줄 번호 + 내용
+  gap: vw(16); // 번호와 16px
+  padding-right: vw(16); // 오른쪽 여백
 } // 한 줄 끝
 
 .rv-num { // 줄 번호
-  padding-right: vw(16); // 내용과 16px
+  flex: none; // 줄어들지 않음
+  width: vw(40); // 번호 칸 40px
   text-align: right; // 오른쪽 정렬
-  color: #858585; // VS Code 줄 번호 색
-  user-select: none; // 복사할 때 번호는 빠지게
-} // 줄 번호 끝
+  color: rgba($paper, 0.3); // 흐린 번호
+  user-select: none; // 복사할 때 번호는 빼기
+} // 번호 끝
 
-// VS Code 다크(vscDarkPlus) 색
-.rv-comment { color: #6A9955; } // 주석: 초록
-.rv-string { color: #CE9178; } // 문자열: 주황
-.rv-tag { color: #569CD6; } // HTML/JSX 태그: 파랑
-.rv-number { color: #B5CEA8; } // 숫자: 연두
-.rv-control { color: #C586C0; } // import·return·if 등: 보라
-.rv-keyword { color: #569CD6; } // const·function 등: 파랑
-.rv-func { color: #DCDCAA; } // 함수 호출: 노랑
-.rv-type { color: #4EC9B0; } // 대문자 이름(컴포넌트·클래스): 청록
-.rv-prop { color: #9CDCFE; } // 속성 이름: 하늘색
+.rv-text { // 줄 내용
+  min-width: 0; // 줄어들 수 있게
+  white-space: pre-wrap; // 들여쓰기 유지 + 긴 줄은 다음 줄로
+  word-break: break-all; // 긴 단어도 자름
+} // 내용 끝
 
-// 코드리뷰 설명 글 (오른쪽 패널)
+.rv-comment { color: #6A9955; } // 주석 (초록)
+.rv-string { color: #CE9178; } // 문자열 (주황)
+.rv-tag { color: #569CD6; } // 태그 (파랑)
+.rv-number { color: #B5CEA8; } // 숫자 (연두)
+.rv-control { color: #C586C0; } // 흐름 키워드 (보라)
+.rv-keyword { color: #569CD6; } // 선언 키워드 (파랑)
+.rv-func { color: #DCDCAA; } // 함수 이름 (노랑)
+.rv-type { color: #4EC9B0; } // 대문자 이름 (청록)
+.rv-prop { color: #9CDCFE; } // 속성 이름 (하늘)
+
+// 설명 글 (ReviewView.jsx의 ReviewText)
 .rv-desc { // 설명 묶음
-  font-family: var(--font-developer); // JetBrains Mono (개발자 폰트 통일)
-  font-size: vw(14); // 14px
-  line-height: 1.7; // 줄 높이
-  color: rgba($paper, 0.85); // 살짝 흐린 글자
+  font-size: vw(15); // 15px
+  line-height: 1.75; // 줄 간격
+  color: rgba($paper, 0.8); // 조금 흐린 글자
 } // 설명 묶음 끝
 
 .rv-h1 { // # 큰 제목
-  margin: 0 vw(40) vh(10) 0; // 닫기 버튼 자리 비움, 아래 10px
-  font-family: var(--font-developer); // JetBrains
+  margin: 0 0 vw(8); // 아래 8px
   font-size: vw(24); // 24px
-  font-weight: 400; // Regular
-  line-height: 1.3; // 줄 높이
+  font-weight: 500; // 중간 굵기
   color: $paper; // 밝은 글자
 } // 큰 제목 끝
 
-.rv-h2 { // ## / ### 소제목
-  margin: vh(8) 0 vh(6); // 위 8px, 아래 6px
-  font-family: var(--font-developer); // JetBrains
-  font-size: vw(15); // 15px
-  font-weight: 500; // Medium
-  color: $blue; // 포인트 파랑
+.rv-h2 { // ## 소제목
+  margin: vw(12) 0 vw(4); // 위 12 · 아래 4px
+  font-size: vw(16); // 16px
+  font-weight: 500; // 중간 굵기
+  color: $blue; // 파랑
 } // 소제목 끝
 
 .rv-p, // 보통 문장
 .rv-ol { // 번호 목록
-  margin: 0 0 vh(6); // 아래 6px
+  margin: 0; // 기본 여백 제거
 } // 문장 끝
 
+.rv-p.is-muted { // 설명이 없을 때
+  color: $pr-dim; // 흐린 글자
+} // 없음 끝
+
 .rv-li { // - 목록
-  position: relative; // 앞 표시 배치 기준
-  margin: 0 0 vh(6); // 아래 6px
-  padding-left: vw(16); // 앞 표시 자리
+  position: relative; // › 기호 기준
+  margin: 0; // 기본 여백 제거
+  padding-left: vw(18); // 기호 자리
 } // 목록 끝
 
-.rv-li::before { // 앞 표시 >
-  content: '>'; // 터미널 프롬프트 모양 (위 주요 내용과 같음)
-  position: absolute; // 왼쪽에 붙임
-  left: 0; // 왼쪽 끝
-  color: $blue; // 포인트 파랑
-  font-family: var(--font-developer); // JetBrains
-} // 앞 표시 끝
+.rv-li::before { // 목록 앞 › 기호
+  content: '›'; // 기호
+  position: absolute; // 왼쪽에 놓음
+  left: 0; // 맨 왼쪽
+  color: $blue; // 파랑
+} // 기호 끝
+
+.rv-gap { // 빈 줄 간격
+  height: vw(10); // 10px
+} // 간격 끝
 
 .rv-desc strong { // **굵게**
-  font-weight: 700; // 굵게
+  font-weight: 600; // 굵게
   color: $paper; // 밝은 글자
 } // 굵게 끝
 
 .rv-desc code { // `코드`
-  padding: 0 vw(4); // 좌우 4px
-  border-radius: vw(4); // 둥근 모서리
-  background: rgba($paper, 0.08); // 옅은 배경
-  font-family: var(--font-developer); // JetBrains
-  font-size: 0.92em; // 살짝 작게
+  padding: 0 vw(5); // 좌우 여백
+  background: rgba($paper, 0.08); // 옅은 바탕
+  font-family: var(--font-developer); // JetBrains Mono
+  font-size: 0.92em; // 조금 작게
   color: #9CDCFE; // 하늘색
 } // 코드 끝
-
-.rv-gap { // 빈 줄
-  height: vh(6); // 6px 간격
-} // 빈 줄 끝
-
-.is-muted { // 설명이 없을 때
-  color: $pr-dim; // 흐린 글자
-} // 끝
-
-.pr__panel--text, // 오른쪽 패널
-.pr__code-scroll { // 코드 창
-  scrollbar-width: thin; // 얇은 스크롤바
-  scrollbar-color: rgba($paper, 0.25) transparent; // 옅은 막대, 투명 바탕
-} // 스크롤바 끝
-
-.rv-code { // 코드 글자
-  font-variant-ligatures: none; // => 가 ⇒ 로 합쳐 보이지 않게 (입력한 그대로)
-} // 코드 글자 끝

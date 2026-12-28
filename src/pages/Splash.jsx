@@ -1,5 +1,7 @@
-// React 기능 불러오기: useEffect(타이머 실행), useRef(퍼센트 글자 DOM), useState(지금 단계 기억)
-import { useEffect, useRef, useState } from 'react';
+// React 기능 불러오기: useEffect(타이머 실행), useLayoutEffect(그리기 전 위치 계산), useRef(DOM 기억), useState(지금 단계 기억)
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+// 괄호와 글자를 따로 그리는 컴포넌트 (히어로 좌표 라벨과 같은 구조)
+import Paren from '../components/Paren.jsx';
 // 스플래시 스타일 불러오기
 import '../../styles/splash.scss';
 
@@ -69,6 +71,136 @@ export default function Splash({ mode, onLand, onFinish }) {
   const pctRef = useRef(null);
   // 진행 막대 DOM (개발자 아래쪽 파란 선)
   const barRef = useRef(null);
+  // 디자이너: 로고가 되는 좌표 라벨 DOM
+  const labelRef = useRef(null);
+
+  // 스플래시 전체 DOM (원 크기 CSS 변수를 넣는 곳)
+  const rootRef = useRef(null);
+  // 라벨을 가운데에 크게 놓을 transform (글꼴을 재서 계산, paren 단계에서 적용)
+  const bigRef = useRef('');
+
+  // 디자이너: 좌표 라벨의 글자 "0" 모양을 픽셀 단위로 재서
+  // ① 원(0 0)의 크기·선 굵기·간격을 글자 0과 똑같이 맞추고 ② 라벨을 키웠을 때 두 0이 원과 정확히 겹치는 위치를 계산
+  useLayoutEffect(() => {
+    // 라벨 (디자이너에만 있음)
+    const el = labelRef.current;
+    // 스플래시 전체
+    const root = rootRef.current;
+    // 없으면 끝
+    if (!el || !root) return;
+    // 정리됐는지 (글꼴을 기다리는 동안 사라졌을 때)
+    let alive = true;
+    // 글꼴(SUIT)이 다 불러와진 뒤에 재기
+    document.fonts.ready.then(() => {
+      // 이미 사라졌으면 끝
+      if (!alive) return;
+      // 괄호 안 글자 묶음 ("0, 0")
+      const span = el.querySelector('.paren-text');
+      // 그 안의 글자
+      const text = span.firstChild;
+      // 글자 스타일 (크기·굵기·글꼴)
+      const cs = getComputedStyle(span);
+      // 글자 크기 (px)
+      const size = parseFloat(cs.fontSize);
+      // 정밀하게 재기 위해 크게 그릴 배율
+      const S = 8;
+      // 그림판 (화면에 안 붙임)
+      const cv = document.createElement('canvas');
+      // 그림판 크기 (글자보다 넉넉히)
+      cv.width = Math.ceil(size * S * 2); cv.height = Math.ceil(size * S * 2);
+      // 그리기 도구
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      // 라벨과 같은 글꼴
+      ctx.font = `${cs.fontWeight} ${size * S}px ${cs.fontFamily}`;
+      // 글자 기준선을 위쪽에서 이만큼 아래에
+      const base = size * S * 1.4;
+      // 글자 시작점을 왼쪽에서 이만큼
+      const ox = size * S * 0.5;
+      // 0 하나 그리기
+      ctx.fillText('0', ox, base);
+      // 픽셀 읽기
+      const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
+      // 잉크(글자) 범위 찾기
+      let l = cv.width, r = -1, t = cv.height, b = -1;
+      // 모든 픽셀 확인
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+        // 반 이상 칠해진 픽셀만 잉크로 침
+        if (px[(y * cv.width + x) * 4 + 3] > 127) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+      // 확인 끝
+      }
+      // 0의 잉크 크기·획 두께 (원래 글자 크기 px)
+      const inkW = (r - l + 1) / S, inkH = (b - t + 1) / S;
+      // 글자 가운데 줄에서 왼쪽 획(가장 두꺼운 옆 획) 두께 재기
+      const midY = Math.round((t + b) / 2);
+      // 왼쪽 끝부터 잉크가 끝나는 곳까지
+      let sx = l; while (sx <= r && px[(midY * cv.width + sx) * 4 + 3] > 127) sx++;
+      // 원 선 굵기 = 글자 0의 옆 획 두께 (원래 px)
+      const stroke = (sx - l) / S;
+      // 0의 잉크 가운데가 글자 시작점·기준선에서 떨어진 거리 (원래 px)
+      const inkCX = ((l + r + 1) / 2 - ox) / S, inkCY = ((t + b + 1) / 2 - base) / S;
+      // 글꼴의 위쪽 높이 (글자 칸 위 끝 → 기준선)
+      const ascent = ctx.measureText('0').fontBoundingBoxAscent / S;
+      // 원래 크기·위치에서 재기 (transform 없이)
+      el.style.transition = 'none'; el.style.transform = 'none';
+      // 글자 범위 측정 도구
+      const range = document.createRange();
+      // 첫 번째 0의 글자 칸
+      range.setStart(text, 0); range.setEnd(text, 1); const a = range.getBoundingClientRect();
+      // 두 번째 0의 글자 칸
+      range.setStart(text, 3); range.setEnd(text, 4); const c = range.getBoundingClientRect();
+      // 라벨 전체 위치 (키우는 기준점 = 왼쪽 위)
+      const box = el.getBoundingClientRect();
+      // 두 0의 잉크 가운데 x (원래 크기)
+      const ax = a.left + inkCX, cx = c.left + inkCX;
+      // 0의 잉크 가운데 y (글자 칸 위 + 위쪽 높이 = 기준선)
+      const ay = a.top + ascent + inkCY;
+      // 원 두 개 가운데 사이 거리 (splash.scss의 --ring-dx 66px × 2)
+      const ringGap = (window.innerWidth * 132) / 1920;
+      // 배율: 두 0 사이 거리가 원 사이 거리와 같아지도록
+      const k = ringGap / (cx - ax);
+      // 키운 뒤 두 0 가운데가 화면 가운데(원 자리)에 오도록
+      const tx = window.innerWidth / 2 - (box.left + ((ax + cx) / 2 - box.left) * k);
+      // 세로도 0의 잉크 가운데를 화면 가운데에
+      const ty = window.innerHeight / 2 - (box.top + (ay - box.top) * k);
+      // paren 단계에서 쓸 transform 기억
+      bigRef.current = `translate(${tx}px, ${ty}px) scale(${k})`;
+      // 원 크기를 키운 글자 0과 똑같이 (split 단계부터 이 크기로 벌어짐)
+      root.style.setProperty('--zero-w', `${inkW * k}px`);
+      // 원 높이
+      root.style.setProperty('--zero-h', `${inkH * k}px`);
+      // 원 선 굵기 = 키운 글자 0의 옆 획 두께
+      root.style.setProperty('--zero-bw', `${stroke * k}px`);
+      // 움직임 설정은 다시 splash.scss 값으로
+      el.getBoundingClientRect(); el.style.transition = '';
+    // 재기 끝
+    });
+    // 정리
+    return () => { alive = false; };
+  // 처음 한 번만
+  }, []);
+
+  // 디자이너 좌표 라벨: paren 단계에서 가운데로 크게(원과 겹치게), move 단계에서 제자리·제크기로
+  useLayoutEffect(() => {
+    // 라벨 (디자이너에만 있음)
+    const el = labelRef.current;
+    // 없으면 끝
+    if (!el) return;
+    // paren 단계: 미리 계산한 자리로 바로 (움직임 없이)
+    if (phase === 'paren') {
+      // 움직임 끔
+      el.style.transition = 'none';
+      // 원과 겹치는 자리·크기
+      el.style.transform = bigRef.current;
+      // 바로 적용
+      el.getBoundingClientRect();
+      // 움직임 설정은 다시 splash.scss 값으로
+      el.style.transition = '';
+    // paren 단계 끝
+    }
+    // move 단계: 제자리·제크기로 (0.9초, splash.scss transition)
+    if (phase === 'move') el.style.transform = 'none';
+  // 단계가 바뀔 때마다
+  }, [phase]);
 
   // 화면에 처음 나타날 때 타이머들을 시작
   useEffect(() => {
@@ -116,7 +248,7 @@ export default function Splash({ mode, onLand, onFinish }) {
   // 화면에 그릴 내용 반환
   return (
     // 스플래시 전체: 모드·단계 클래스가 붙고, 클릭하면 바로 끝냄 (장식용이라 스크린리더에서 숨김)
-    <div className={`splash splash--${mode} is-${phase}`} onClick={onFinish} aria-hidden="true">
+    <div ref={rootRef} className={`splash splash--${mode} is-${phase}`} onClick={onFinish} aria-hidden="true">
       {/* 배경 (히어로를 가리다가 사라짐) */}
       <div className="splash__bg">
         {/* 개발자용 점 그리드 (가운데에서 퍼짐, 디자이너에서는 숨김) */}
@@ -178,6 +310,17 @@ export default function Splash({ mode, onLand, onFinish }) {
 
       {/* 개발자: 화면 아래 파란 진행 막대 */}
       {dev && <span ref={barRef} className="splash__bar" />}
+
+      {/* 디자이너: 로고가 되는 좌표 라벨 (히어로 좌표 라벨과 똑같은 클래스·구조, 가운데 크게 → 제자리로) */}
+      {!dev && (
+        // 히어로 라벨과 같은 모양
+        <span ref={labelRef} className="nav-coord nav-coord--designer splash__label">
+          {/* (0, 0) */}
+          <Paren cls="nav-coord">0, 0</Paren>
+        {/* 라벨 끝 */}
+        </span>
+      // 조건 끝
+      )}
 
       {/* 가운데 마크: ∞ → (0, 0) 또는 점 두 개 */}
       <div className="splash__mark">

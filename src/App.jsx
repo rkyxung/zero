@@ -93,7 +93,7 @@ export default function App() {
   // 화면에 그릴 내용 반환
   return (
     // 페이지들을 담는 메인 영역, 스플래시 중에는 is-intro 클래스 (히어로 (0, 0)·메뉴 숨김용)
-    <main className={introDone ? undefined : 'is-intro'}>
+    <main className={`${introDone ? '' : 'is-intro'}${splashOn ? ' is-splash' : ''}`.trim() || undefined}>
       {/* 스플래시가 안 끝났을 때만 보여줌 */}
       {splashOn && <Splash mode={startMode} onLand={handleIntroLand} onFinish={handleIntroFinish} />}
       {/* 화면 오른쪽 위에 고정된 섹션 메뉴 (모드에 따라 모양이 바뀜) */}

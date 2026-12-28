@@ -9,5 +9,8 @@ export const driveThumb = (url) => {
 // 함수 끝
 };
 
+// public/projectImgs 안 이미지 주소 (배포 경로 /zero/ 포함, 파일 이름의 공백은 주소용 %20으로 바꿈 / &는 그대로 둬야 서버가 찾음)
+export const projectImg = (file) => `${import.meta.env.BASE_URL}projectImgs/${encodeURI(file)}`;
+
 // 프로젝트 썸네일: 직접 넣은 이미지가 있으면 그걸, 없으면 영상 썸네일
 export const thumbOf = (project) => project.image || driveThumb(project.video);

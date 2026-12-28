@@ -53,18 +53,18 @@ $ease: cubic-bezier(0.65, 0, 0.35, 1); // 와이어프레임과 같은 움직임
 .splash.is-axes, // axes 단계도 같은 모양 유지
 .splash.is-move, // move 단계도 같은 모양 유지
 .splash.is-land { // land 단계도 같은 모양 유지
-  --ring-w: #{vw(66)}; // 타원 너비 66px
-  --ring-h: #{vw(92)}; // 타원 높이 92px
-  --ring-dx: #{vw(66)}; // 가운데에서 66px씩 벌어짐
+  --ring-w: var(--zero-w, #{vw(66)}); // 타원 너비 = 좌표 라벨 글자 0의 너비 (Splash.jsx가 글꼴을 재서 넣음, 못 재면 66px)
+  --ring-h: var(--zero-h, #{vw(92)}); // 타원 높이 = 글자 0의 높이 (못 재면 92px)
+  --ring-bw: var(--zero-bw, #{vw(11)}); // 선 굵기 = 글자 0의 옆 획 두께 (못 재면 11px)
+  --ring-dx: #{vw(66)}; // 가운데에서 66px씩 벌어짐 (라벨의 두 0 사이 거리를 이 값에 맞춰 키움)
 } // 타원 단계 끝
 
-.splash.is-paren, // 디자이너 2.0초~: 괄호와 쉼표가 올라오며 (0, 0) 완성
-.splash.is-axes, // axes 단계에서도 계속 보임
-.splash.is-move, // move 단계에서도 계속 보임
-.splash.is-land { // land 단계에서도 계속 보임
-  --punct-opacity: 1; // 괄호·쉼표 보이기
-  --punct-y: 0px; // 제자리
-} // 괄호 단계 끝
+.splash--designer.is-paren, // 디자이너 2.0초~: 원(0 0)은 사라지고 같은 자리에 진짜 좌표 라벨 (0, 0)이 크게 나타남 (.splash__label)
+.splash--designer.is-axes, // axes 단계에서도 원 숨김
+.splash--designer.is-move, // move 단계에서도 원 숨김
+.splash--designer.is-land { // land 단계에서도 원 숨김
+  --ring-opacity: 0; // 원 숨김 (0.5초 페이드)
+} // 원 숨김 끝
 
 .splash--designer.is-move, // 디자이너 3.95초~: 히어로의 (0, 0) 라벨 색으로
 .splash--designer.is-land { // 도착한 뒤에도 같은 색
@@ -138,16 +138,25 @@ $ease: cubic-bezier(0.65, 0, 0.35, 1); // 와이어프레임과 같은 움직임
   transition: left 0.9s $ease, top 0.9s $ease, transform 0.9s $ease, opacity 0.4s ease; // 왼쪽 위로 날아가는 움직임 + 도착 후 사라짐
 } // .splash__mark 끝
 
-.splash.is-move .splash__mark, // 디자이너 3.95초~: 줄자가 다 그어진 뒤 (0, 0)이 히어로 라벨 자리로 이동
-.splash.is-land .splash__mark { // 도착한 뒤에도 그 자리 유지 (아래 규칙에서 진짜 좌표 라벨과 교대로 사라짐)
-  left: vw(87.5); // 지금 좌표 라벨(.nav-coord--designer, x 47 ~ 127)의 가운데 x
-  top: vh(66); // 좌표 라벨(y 45 ~ 86)의 가운데 y
-  transform: scale(0.265); // 두 0 사이 거리·괄호 위치가 좌표 라벨 (0, 0)과 겹치는 크기
-} // .splash.is-move .splash__mark 끝
+// ----- 디자이너: 로고가 되는 좌표 라벨 -----
+// 히어로 좌표 라벨과 똑같은 요소(.nav-coord .nav-coord--designer, 같은 위치·크기·글꼴)를
+// Splash.jsx가 가운데로 크게 키워 놓았다가(인라인 transform), move 단계에서 transform을 풀어 제자리·제크기로 줄어듦
+// → 도착한 모습이 히어로 좌표 라벨과 픽셀 단위로 같아서, 사라졌다 나타나는 게 아니라 이동해서 그대로 로고가 됨
+.splash .splash__label.nav-coord { // 스플래시 안의 좌표 라벨 (.is-intro 숨김 규칙보다 우선)
+  z-index: 2; // 배경·축 위
+  opacity: 0; // 처음엔 숨김
+  visibility: visible; // .is-intro .nav-coord의 숨김을 풀어줌
+  pointer-events: none; // 클릭은 스플래시로 (건너뛰기)
+  transform-origin: 0 0; // 왼쪽 위 기준으로 키움 (Splash.jsx 계산과 같은 기준)
+  transition: opacity 0.5s ease, transform 0.9s $ease; // 나타남 + 제자리로 이동
+} // 스플래시 좌표 라벨 끝
 
-.splash.is-land .splash__mark { // 도착: 진짜 좌표 라벨(nav.scss, 0.4초 페이드 인)과 같은 자리에서 교대로 사라짐
-  opacity: 0; // 0.4초 동안 투명
-} // 도착 사라짐 끝
+.splash.is-paren .splash__label.nav-coord, // 2.0초~: 원이 사라지며 같은 자리에 (0, 0) 글자가 나타남
+.splash.is-axes .splash__label.nav-coord, // 줄자 그어질 때도 보임
+.splash.is-move .splash__label.nav-coord, // 이동할 때도 보임
+.splash.is-land .splash__label.nav-coord { // 도착한 뒤에도 보임 (히어로 라벨과 겹쳐 그대로 이어짐)
+  opacity: 1; // 보임
+} // 좌표 라벨 보임 끝
 
 .splash__ring { // ∞를 이루는 원 하나
   position: absolute; // 기준점(.splash__mark) 기준 배치
