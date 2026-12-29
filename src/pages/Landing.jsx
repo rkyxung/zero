@@ -2,8 +2,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 // 괄호와 글자를 따로 그리는 컴포넌트 (히어로 좌표 라벨과 같은 구조)
 import Paren from '../components/Paren.jsx';
-// 스플래시 스타일 불러오기
-import '../../styles/splash.scss';
+// 랜딩 스타일 불러오기
+import '../../styles/landing.scss';
 
 // 모드별 단계 이름과 시작 시간(ms)
 const TIMELINE = {
@@ -31,21 +31,21 @@ const TIMELINE = {
     ['shrink', 1300],
     // 1.9초: 가운데부터 점 그리드가 퍼짐
     ['spread', 1900],
-    // 2.9초: 터미널 문구·퍼센트·진행 막대가 사라짐 (0.5초)
-    ['out', 2900],
-    // 3.4초: 문구가 다 사라진 뒤 배경이 사라지며 히어로가 드러남 (메뉴·좌표 라벨도 같이 페이드 인)
-    ['reveal', 3400],
+    // 2.33초: 터미널 문구·퍼센트·진행 막대가 사라짐 (0.5초) / 문구가 화면에 머무는 시간을 2.84초 → 2.27초(0.8배)로 줄임
+    ['out', 2330],
+    // 2.83초: 문구가 다 사라진 뒤 배경이 사라지며 히어로가 드러남 (메뉴·좌표 라벨도 같이 페이드 인)
+    ['reveal', 2830],
   // 개발자 끝
   ],
 // 타임라인 끝
 };
 
-// 모드별 스플래시가 완전히 끝나는 시간(ms)
-const END = { designer: 5700, developer: 4200 };
+// 모드별 랜딩이 완전히 끝나는 시간(ms)
+const END = { designer: 5700, developer: 3630 };
 // 모드별 로고가 제자리에 온 시간(ms): 이때부터 메뉴·좌표 라벨 등 나머지 요소가 페이드 인
-const LAND = { designer: 4850, developer: 3400 };
-// 퍼센트가 0 → 100까지 차는 시간(ms)
-const LOAD_MS = 2700;
+const LAND = { designer: 4850, developer: 2830 };
+// 모드별 퍼센트가 0 → 100까지 차는 시간(ms) (개발자는 문구가 사라지기 전에 100%가 되도록)
+const LOAD_MS = { designer: 2700, developer: 2250 };
 
 // 개발자 터미널 줄 (순서대로 타이핑됨, ok: 파란 체크 줄)
 const TERMINAL = [
@@ -60,11 +60,21 @@ const TERMINAL = [
 // 줄 목록 끝
 ];
 
-// 스플래시 컴포넌트
+// 눈금이 하나씩 생기는 간격 (초)
+const TICK_GAP = 0.016;
+// 눈금 목록 만들기 (1920 × 1080 기준 px): 원점 40px부터 40px마다, 짝수 번째는 긴 눈금(그리드 선 자리, 80px마다) / 홀수 번째는 짧은 눈금(칸 가운데)
+// end: 마지막 눈금 자리 (히어로 눈금자와 같음: 가로 1880px, 세로 1040px)
+const makeTicks = (end) => Array.from({ length: Math.floor((end - 40) / 40) + 1 }, (_, n) => ({ n, pos: 40 + n * 40, long: n % 2 === 0 }));
+// 위쪽 눈금 (x 40 ~ 1880)
+const X_TICKS = makeTicks(1880);
+// 왼쪽 눈금 (y 40 ~ 1040)
+const Y_TICKS = makeTicks(1040);
+
+// 랜딩 컴포넌트
 // mode: 'designer' 또는 'developer' (히어로 시작 모드와 같아야 함)
 // onLand: 로고가 제자리에 왔을 때 실행할 함수 (나머지 요소 페이드 인 시작)
-// onFinish: 스플래시가 끝나거나 클릭으로 건너뛰었을 때 실행할 함수
-export default function Splash({ mode, onLand, onFinish }) {
+// onFinish: 랜딩이 끝나거나 클릭으로 건너뛰었을 때 실행할 함수
+export default function Landing({ mode, onLand, onFinish }) {
   // 지금 단계, 처음은 'start'
   const [phase, setPhase] = useState('start');
   // 퍼센트 글자 DOM (매 프레임 글자만 바꿈, 다시 그리기 없이)
@@ -74,7 +84,7 @@ export default function Splash({ mode, onLand, onFinish }) {
   // 디자이너: 로고가 되는 좌표 라벨 DOM
   const labelRef = useRef(null);
 
-  // 스플래시 전체 DOM (원 크기 CSS 변수를 넣는 곳)
+  // 랜딩 전체 DOM (원 크기 CSS 변수를 넣는 곳)
   const rootRef = useRef(null);
   // 라벨을 가운데에 크게 놓을 transform (글꼴을 재서 계산, paren 단계에서 적용)
   const bigRef = useRef('');
@@ -84,7 +94,7 @@ export default function Splash({ mode, onLand, onFinish }) {
   useLayoutEffect(() => {
     // 라벨 (디자이너에만 있음)
     const el = labelRef.current;
-    // 스플래시 전체
+    // 랜딩 전체
     const root = rootRef.current;
     // 없으면 끝
     if (!el || !root) return;
@@ -154,7 +164,7 @@ export default function Splash({ mode, onLand, onFinish }) {
       const ax = a.left + inkCX, cx = c.left + inkCX;
       // 0의 잉크 가운데 y (글자 칸 위 + 위쪽 높이 = 기준선)
       const ay = a.top + ascent + inkCY;
-      // 원 두 개 가운데 사이 거리 (splash.scss의 --ring-dx 66px × 2)
+      // 원 두 개 가운데 사이 거리 (landing.scss의 --ring-dx 66px × 2)
       const ringGap = (window.innerWidth * 132) / 1920;
       // 배율: 두 0 사이 거리가 원 사이 거리와 같아지도록
       const k = ringGap / (cx - ax);
@@ -170,7 +180,7 @@ export default function Splash({ mode, onLand, onFinish }) {
       root.style.setProperty('--zero-h', `${inkH * k}px`);
       // 원 선 굵기 = 키운 글자 0의 옆 획 두께
       root.style.setProperty('--zero-bw', `${stroke * k}px`);
-      // 움직임 설정은 다시 splash.scss 값으로
+      // 움직임 설정은 다시 landing.scss 값으로
       el.getBoundingClientRect(); el.style.transition = '';
     // 재기 끝
     });
@@ -193,11 +203,11 @@ export default function Splash({ mode, onLand, onFinish }) {
       el.style.transform = bigRef.current;
       // 바로 적용
       el.getBoundingClientRect();
-      // 움직임 설정은 다시 splash.scss 값으로
+      // 움직임 설정은 다시 landing.scss 값으로
       el.style.transition = '';
     // paren 단계 끝
     }
-    // move 단계: 제자리·제크기로 (0.9초, splash.scss transition)
+    // move 단계: 제자리·제크기로 (0.9초, landing.scss transition)
     if (phase === 'move') el.style.transform = 'none';
   // 단계가 바뀔 때마다
   }, [phase]);
@@ -208,7 +218,7 @@ export default function Splash({ mode, onLand, onFinish }) {
     const timers = TIMELINE[mode].map(([name, ms]) => setTimeout(() => setPhase(name), ms));
     // 로고가 제자리에 온 순간 알리는 타이머 추가
     timers.push(setTimeout(onLand, LAND[mode]));
-    // 마지막에 스플래시를 끝내는 타이머 추가
+    // 마지막에 랜딩을 끝내는 타이머 추가
     timers.push(setTimeout(onFinish, END[mode]));
     // 컴포넌트가 사라질 때 남은 타이머 모두 취소
     return () => timers.forEach(clearTimeout);
@@ -224,7 +234,7 @@ export default function Splash({ mode, onLand, onFinish }) {
     // 한 프레임
     const tick = (now) => {
       // 흐른 비율 (0 ~ 1)
-      const t = Math.min(1, (now - start) / LOAD_MS);
+      const t = Math.min(1, (now - start) / LOAD_MS[mode]);
       // 끝에서 천천히 (ease-out)
       const v = 1 - Math.pow(1 - t, 3);
       // 퍼센트 글자 (세 자리: 007%)
@@ -239,35 +249,65 @@ export default function Splash({ mode, onLand, onFinish }) {
     raf = requestAnimationFrame(tick);
     // 사라질 때 정지
     return () => cancelAnimationFrame(raf);
-  // 처음 한 번만
-  }, []);
+  // 처음 한 번만 (mode는 랜딩 중 바뀌지 않음)
+  }, [mode]);
 
   // 개발자 모드인지
   const dev = mode === 'developer';
 
   // 화면에 그릴 내용 반환
   return (
-    // 스플래시 전체: 모드·단계 클래스가 붙고, 클릭하면 바로 끝냄 (장식용이라 스크린리더에서 숨김)
-    <div ref={rootRef} className={`splash splash--${mode} is-${phase}`} onClick={onFinish} aria-hidden="true">
+    // 랜딩 전체: 모드·단계 클래스가 붙고, 클릭하면 바로 끝냄 (장식용이라 스크린리더에서 숨김)
+    <div ref={rootRef} className={`landing landing--${mode} is-${phase}`} onClick={onFinish} aria-hidden="true">
       {/* 배경 (히어로를 가리다가 사라짐) */}
-      <div className="splash__bg">
+      <div className="landing__bg">
         {/* 개발자용 점 그리드 (가운데에서 퍼짐, 디자이너에서는 숨김) */}
-        <div className="splash__dots" />
+        <div className="landing__dots" />
       {/* 배경 끝 */}
       </div>
 
       {/* 디자이너: 히어로 기준선 자리(위쪽 가로선·왼쪽 세로선)에 그어지는 x·y 축 */}
       {!dev && (
         // 축 묶음
-        <div className="splash__axes">
+        <div className="landing__axes">
+          {/* 눈금 + 모눈 그리드 (줄자가 다 그어지면 원점에서부터 눈금이 하나씩 생기고, 긴 눈금마다 그리드 선이 뻗음) */}
+          <div className="landing__grid">
+            {/* 위쪽 눈금 (왼쪽 → 오른쪽) */}
+            {X_TICKS.map((t) => (
+              // 눈금 하나 (긴 눈금은 위쪽 16.5px부터 24px, 짧은 눈금은 기준선 쪽 18px)
+              <span key={`tx${t.n}`} className={`landing__tick landing__tick--x ${t.long ? 'is-long' : 'is-short'}`} style={{ left: `${t.pos / 19.2}vw`, top: `${(t.long ? 16.5 : 22.5) / 10.8}vh`, '--d': `${t.n * TICK_GAP}s` }} />
+            // 반복 끝
+            ))}
+            {/* 왼쪽 눈금 (위 → 아래) */}
+            {Y_TICKS.map((t) => (
+              // 눈금 하나 (긴 눈금은 왼쪽 16px부터 24px, 짧은 눈금은 기준선 쪽 18px)
+              <span key={`ty${t.n}`} className={`landing__tick landing__tick--y ${t.long ? 'is-long' : 'is-short'}`} style={{ top: `${t.pos / 10.8}vh`, left: `${(t.long ? 16 : 22) / 19.2}vw`, '--d': `${t.n * TICK_GAP}s` }} />
+            // 반복 끝
+            ))}
+            {/* 세로선 (위쪽 긴 눈금마다 하나, 아래로 자람) */}
+            {X_TICKS.filter((t) => t.long).map((t) => (
+              // 선 하나
+              <span key={`lv${t.n}`} className="landing__line landing__line--v" style={{ left: `${t.pos / 19.2}vw`, '--d': `${t.n * TICK_GAP}s` }} />
+            // 반복 끝
+            ))}
+            {/* 가로선 (왼쪽 긴 눈금마다 하나, 오른쪽으로 자람) */}
+            {Y_TICKS.filter((t) => t.long).map((t) => (
+              // 선 하나
+              <span key={`lh${t.n}`} className="landing__line landing__line--h" style={{ top: `${t.pos / 10.8}vh`, '--d': `${t.n * TICK_GAP}s` }} />
+            // 반복 끝
+            ))}
+          {/* 묶음 끝 */}
+          </div>
           {/* 가로축 */}
-          <span className="splash__axis splash__axis--x" />
+          <span className="landing__axis landing__axis--x" />
           {/* 세로축 */}
-          <span className="splash__axis splash__axis--y" />
+          <span className="landing__axis landing__axis--y" />
           {/* 가로축 끝 이름 */}
-          <span className="splash__axis-name splash__axis-name--x">x</span>
+          <span className="landing__axis-name landing__axis-name--x">x</span>
           {/* 세로축 끝 이름 */}
-          <span className="splash__axis-name splash__axis-name--y">y</span>
+          <span className="landing__axis-name landing__axis-name--y">y</span>
+          {/* 원점의 점 (가로 줄자가 85% 그어지면 생김) */}
+          <span className="landing__origin-dot" />
         {/* 축 묶음 끝 */}
         </div>
       // 조건 끝
@@ -278,7 +318,7 @@ export default function Splash({ mode, onLand, onFinish }) {
         // 글자 묶음
         <>
           {/* 왼쪽 아래: 프레임 크기 */}
-          <p className="splash__meta splash__meta--bl">frame 1920 × 1080</p>
+          <p className="landing__meta landing__meta--bl">frame 1920 × 1080</p>
         {/* 글자 묶음 끝 */}
         </>
       // 조건 끝
@@ -287,11 +327,11 @@ export default function Splash({ mode, onLand, onFinish }) {
       {/* 개발자: 왼쪽 아래 터미널 (줄마다 차례로 타이핑) */}
       {dev && (
         // 터미널 묶음
-        <div className="splash__term">
+        <div className="landing__term">
           {/* 줄마다 */}
           {TERMINAL.map((line, i) => (
             // 한 줄 (글자 수만큼 타이핑, 줄마다 늦게 시작)
-            <p key={line.text} className={`splash__term-line${line.ok ? ' is-ok' : ''}`} style={{ '--n': line.text.length, '--i': i }}>{line.text}</p>
+            <p key={line.text} className={`landing__term-line${line.ok ? ' is-ok' : ''}`} style={{ '--n': line.text.length, '--i': i }}>{line.text}</p>
           // 반복 끝
           ))}
         {/* 터미널 끝 */}
@@ -300,21 +340,19 @@ export default function Splash({ mode, onLand, onFinish }) {
       )}
 
       {/* 오른쪽 아래: 로딩 퍼센트 */}
-      <p className="splash__meta splash__meta--br">
-        {/* 이름 */}
-        <span className="splash__pct-label">loading</span>
+      <p className="landing__meta landing__meta--br">
         {/* 숫자 (매 프레임 바뀜) */}
-        <span ref={pctRef} className="splash__pct">000%</span>
+        <span ref={pctRef} className="landing__pct">000%</span>
       {/* 퍼센트 끝 */}
       </p>
 
       {/* 개발자: 화면 아래 파란 진행 막대 */}
-      {dev && <span ref={barRef} className="splash__bar" />}
+      {dev && <span ref={barRef} className="landing__bar" />}
 
       {/* 디자이너: 로고가 되는 좌표 라벨 (히어로 좌표 라벨과 똑같은 클래스·구조, 가운데 크게 → 제자리로) */}
       {!dev && (
         // 히어로 라벨과 같은 모양
-        <span ref={labelRef} className="nav-coord nav-coord--designer splash__label">
+        <span ref={labelRef} className="nav-coord nav-coord--designer landing__label">
           {/* (0, 0) */}
           <Paren cls="nav-coord">0, 0</Paren>
         {/* 라벨 끝 */}
@@ -323,20 +361,20 @@ export default function Splash({ mode, onLand, onFinish }) {
       )}
 
       {/* 가운데 마크: ∞ → (0, 0) 또는 점 두 개 */}
-      <div className="splash__mark">
+      <div className="landing__mark">
         {/* 왼쪽 원 (펜으로 그리듯 나타남) */}
-        <span className="splash__ring splash__ring--left" />
+        <span className="landing__ring landing__ring--left" />
         {/* 오른쪽 원 (왼쪽 원 다음에 이어서 그려짐) */}
-        <span className="splash__ring splash__ring--right" />
+        <span className="landing__ring landing__ring--right" />
         {/* 여는 괄호 (디자이너에서만 나타남) */}
-        <span className="splash__punct splash__punct--open">(</span>
+        <span className="landing__punct landing__punct--open">(</span>
         {/* 쉼표 */}
-        <span className="splash__punct splash__punct--comma">,</span>
+        <span className="landing__punct landing__punct--comma">,</span>
         {/* 닫는 괄호 */}
-        <span className="splash__punct splash__punct--close">)</span>
+        <span className="landing__punct landing__punct--close">)</span>
       {/* 마크 끝 */}
       </div>
-    {/* 스플래시 끝 */}
+    {/* 랜딩 끝 */}
     </div>
   // 반환 끝
   );

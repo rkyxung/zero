@@ -105,7 +105,7 @@ const step = (dir) => {
 };
 
 // 휠·키보드·터치로 스크롤하면 한 화면씩 천천히 넘어가게 하는 훅 (스크롤 스냅)
-// enabled: 켤지 여부 (스플래시 중에는 끔)
+// enabled: 켤지 여부 (랜딩 중에는 끔)
 export function useSectionSnap(enabled = true) {
   // 켜질 때 이벤트 연결
   useEffect(() => {
@@ -174,7 +174,8 @@ export function useSectionSnap(enabled = true) {
     };
 
     // 창 크기가 바뀌면 지금 화면 자리에 다시 맞춤 (vh 단위라 위치가 달라짐)
-    const onResize = () => { const s = getStops(); window.scrollTo(0, s[nearestIndex(s)]); };
+    // (영상 전체화면으로 바뀐 거면 건드리지 않음: 화면 높이가 달라져 엉뚱한 자리로 가는 것 방지, 나오면 프로젝트 섹션이 원래 자리로 되돌림)
+    const onResize = () => { if (document.fullscreenElement || locked()) return; const s = getStops(); window.scrollTo(0, s[nearestIndex(s)]); };
 
     // 휠 연결 (기본 스크롤을 막기 위해 passive: false)
     window.addEventListener('wheel', onWheel, { passive: false });

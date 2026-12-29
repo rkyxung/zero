@@ -30,8 +30,10 @@ export default function Hero({ mode = 'designer', onToggle = () => {}, navSel = 
     tx: 0, ty: 0, tr: 0,
     // 클릭해서 원이 화면 전체로 커지는 중인지
     expanding: false,
-    // 원이 다 덮었다고 볼 최대 반지름
+    // 클릭 전환 때 원이 커지는 목표 반지름
     max: 0,
+    // 화면을 다 덮는 반지름 (여기 닿으면 바로 모드 전환)
+    cover: 0,
     // 출렁임 계산용 시간
     t: 0,
     // 애니메이션 줄이기 설정 여부
@@ -86,10 +88,12 @@ export default function Hero({ mode = 'designer', onToggle = () => {}, navSel = 
       // 분기 끝
       }
 
-      // 원이 화면을 거의 다 덮었으면 모드 전환
-      if (a.expanding && a.r > a.max * 0.98) {
+      // 원이 화면을 다 덮은 순간 바로 모드 전환 (커서에서 가장 먼 모서리까지 닿으면 → 다음 원이 더 빨리 나타남)
+      if (a.expanding && a.r >= a.cover) {
         // 커지는 중 끝
         a.expanding = false;
+        // 전환 중 표시 끔 (좌표 태그 다시 보임)
+        areaRef.current?.classList.remove('is-expanding');
         // 원을 0부터 다시 시작
         a.r = 0;
         // 다시 엿보기 크기로 커지게
@@ -169,10 +173,14 @@ export default function Hero({ mode = 'designer', onToggle = () => {}, navSel = 
       return;
     // 분기 끝
     }
-    // 화면 대각선의 1.1배까지 커지면 화면을 다 덮음
+    // 화면 대각선의 1.1배를 목표로 커짐 (커지는 속도는 그대로)
     a.max = Math.hypot(box.width, box.height) * 1.1;
+    // 원 가운데(지금 원 위치)에서 가장 먼 모서리까지 거리 + 2px = 화면을 다 덮는 반지름
+    a.cover = Math.max(Math.hypot(a.x, a.y), Math.hypot(box.width - a.x, a.y), Math.hypot(a.x, box.height - a.y), Math.hypot(box.width - a.x, box.height - a.y)) + 2;
     // 커지는 중 표시
     a.expanding = true;
+    // 전환 중 표시 (디자이너 좌표 태그를 누르는 순간 바로 숨김, hero.scss)
+    areaRef.current.classList.add('is-expanding');
     // 목표 반지름을 최대로
     a.tr = a.max;
   // 함수 끝
@@ -205,8 +213,8 @@ export default function Hero({ mode = 'designer', onToggle = () => {}, navSel = 
     >
       {/* 바닥 화면 (지금 모드) */}
       <div className="hero-switch__layer">
-        {/* 지금 모드의 히어로 */}
-        <Base cursor={cursor} navSel={navSel} />
+        {/* 지금 모드의 히어로 (개발자면 커서 원 바깥 점 일렁임 켬) */}
+        <Base cursor={cursor} navSel={navSel} ripple={mode === 'developer'} />
       {/* 바닥 화면 끝 */}
       </div>
       {/* 원 안에만 보이는 반대 모드 화면 (스크린리더·키보드에서 제외) */}

@@ -4,8 +4,8 @@
 // 코드리뷰 마크다운 파일들 (필요할 때만 글자 그대로 불러옴)
 const REVIEW_FILES = import.meta.glob('../../codeReview/**/*.md', { query: '?raw', import: 'default' });
 
-// 탭 순서 (이 이름들이 먼저, 나머지는 알파벳순)
-const ORDER = ['main', 'getfever', 'curriculum', 'countdown', 'nav'];
+// 탭 순서 (이 이름들이 먼저, 나머지는 알파벳순 / The Line·Linker는 받은 문서의 탭 1 → 2 → 3 순서)
+const ORDER = ['main', 'getfever', 'curriculum', 'countdown', 'nav', 'bookscrollphase', 'svgdrawingsync', 'brusherasereveal', 'sessionauth', 'scraptoggle', 'foldercollection'];
 
 // 마크다운을 "설명 글"과 "코드"로 나누는 함수 (코드 블록은 모두 이어 붙여 한 화면에)
 export const parseReview = (raw) => {

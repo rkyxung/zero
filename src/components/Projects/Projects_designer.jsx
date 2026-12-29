@@ -108,7 +108,11 @@ const WIDE_B_H = WIN.h - BAR * (COUNT - 1);
 // 카드 i가 지금 몇 번째로 쌓여 있는지 (0 = 맨 앞, 1·2·3 = 뒤로 갈수록 / 지나간 카드는 맨 뒤로 돎)
 const slotOf = (i, idx) => (i - idx + COUNT) % COUNT;
 // 첫 화면 자리: 맨 앞(0)은 띠 왼쪽 넓은 칸, 뒤 카드들은 그 오른쪽에 좁은 칸으로 나란히 (오른쪽일수록 뒤)
-const stripPos = (slot) => (slot === 0 ? box(STRIP.x, STRIP.y, WIDE_W, STRIP.h) : box(STRIP.x + WIDE_W + NARROW * (slot - 1), STRIP.y, NARROW, STRIP.h));
+const stripPos = (slot, empty = false) => (slot === 0 ? box(STRIP.x, STRIP.y, WIDE_W, STRIP.h)
+  // 빈 프로젝트가 맨 뒤 칸이면: 좁게 줄이지 않고 큰 카드와 같은 크기(452 × 255)로, 띠 오른쪽 끝에 맞춰 앞 카드들 뒤에 깔림
+  : empty && slot === COUNT - 1 ? box(STRIP.x + NARROW * (COUNT - 1), STRIP.y, WIDE_W, STRIP.h)
+  // 나머지 뒤 카드: 좁은 칸
+  : box(STRIP.x + WIDE_W + NARROW * (slot - 1), STRIP.y, NARROW, STRIP.h));
 // 3D로 쌓을 때 카드 한 장 사이 깊이 (1920 기준 px, 뒤로 갈수록 이만큼씩 멀어짐)
 const DEPTH = 140;
 // 3D로 쌓을 때 카드 한 장 사이 밝기 차이 (뒤로 갈수록 어두워짐 / 비쳐 보이지 않게 투명도 대신 filter의 brightness로 줌)
@@ -189,11 +193,58 @@ export default function ProjectsDesigner() {
   // 단계(프로젝트)가 바뀌면 영상을 끔 (다음 프로젝트는 다시 눌러야 재생)
   useEffect(() => setPlaying(-1), [step]);
 
+  // 지금 단계 (매 프레임 루프에서 읽음)
+  const stepRef = useRef(0);
+  // 렌더할 때마다 최신 단계로
+  stepRef.current = step;
+  // 글자 반전: 제목·소개·툴의 밝은 복사본(.pj__ink)을 맨 앞 카드와 겹치는 영역만 보이게 매 프레임 잘라냄 (카드가 움직이는 동안에도 경계를 따라감)
+  useEffect(() => {
+    // 다음 프레임 예약 번호
+    let raf = 0;
+    // 한 프레임
+    const tick = () => {
+      // 무대 DOM
+      const stage = stageRef.current;
+      // 지금 단계
+      const s = stepRef.current;
+      // 맨 앞 카드 (첫 화면이거나 빈 프로젝트면 없음 → 반전 안 함)
+      const card = s > 0 && !DESIGN_PROJECTS[s - 1].empty ? stage?.querySelectorAll('.pj__card')[s - 1] : null;
+      // 맨 앞 카드 화면 위치
+      const c = card?.getBoundingClientRect();
+      // 밝은 복사본마다
+      stage?.querySelectorAll('.pj__ink').forEach((ink) => {
+        // 카드가 없으면 전부 숨김
+        if (!c) { ink.style.clipPath = 'inset(100%)'; return; }
+        // 복사본 화면 위치
+        const e = ink.getBoundingClientRect();
+        // 카드 네 모서리를 복사본 기준 좌표로 (이 사각형 안만 보임)
+        const l = c.left - e.left, r = c.right - e.left, tp = c.top - e.top, b = c.bottom - e.top;
+        // 잘라내기 적용
+        ink.style.clipPath = `polygon(${l}px ${tp}px, ${r}px ${tp}px, ${r}px ${b}px, ${l}px ${b}px)`;
+      // 반복 끝
+      });
+      // 다음 프레임 예약
+      raf = requestAnimationFrame(tick);
+    // 한 프레임 끝
+    };
+    // 루프 시작
+    raf = requestAnimationFrame(tick);
+    // 사라질 때 루프 정지
+    return () => cancelAnimationFrame(raf);
+  // 처음 한 번만
+  }, []);
+
   // 지금 단계 계산 (섹션 위에서부터 화면 몇 장째인지)
   // 스냅으로 넘어갈 때는 스크롤이 끝나길 기다리지 않고, 이동을 시작하는 순간 목표 위치로 바로 단계를 바꿈 (스냅과 애니메이션이 같이 시작)
   useEffect(() => {
     // 다음 화면 그리기 예약 번호
     let raf = 0;
+    // 영상 전체화면 중인지 (전체화면이면 화면 높이가 바뀌어 단계가 잘못 계산되므로 계산을 멈춤)
+    let full = false;
+    // 전체화면 들어가기 전 스크롤 위치 (나오면 이 자리로 돌아옴, 전체화면이 아닐 때 스크롤할 때마다 갱신)
+    let savedY = window.scrollY;
+    // 전체화면 들어가기 전 화면 높이 (나올 때 이 높이로 돌아올 때까지 기다림)
+    let savedH = window.innerHeight;
     // 페이지 위치 y(px)일 때의 단계를 저장
     const setFromY = (y) => {
       // 섹션 DOM
@@ -212,8 +263,8 @@ export default function ProjectsDesigner() {
     const update = () => {
       // 예약 해제
       raf = 0;
-      // 스냅 이동 중이면 무시 (목표 위치로 이미 정했음)
-      if (isSnapping()) return;
+      // 스냅 이동 중이거나 영상 전체화면 중이면 무시
+      if (isSnapping() || full) return;
       // 지금 위치로 계산
       setFromY(window.scrollY);
     // 함수 끝
@@ -222,8 +273,52 @@ export default function ProjectsDesigner() {
     const onSnapStart = (e) => setFromY(e.detail.y);
     // 스냅 이동이 끝나면 한 번 더 확인
     const onSnapEnd = () => setFromY(window.scrollY);
-    // 스크롤할 때마다 한 프레임에 한 번만 계산
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    // 스크롤할 때마다: 평소엔 위치·높이를 기억하고, 한 프레임에 한 번만 계산
+    const onScroll = () => {
+      // 전체화면이 아닐 때만 지금 위치·화면 높이 기억 (전체화면으로 바뀌는 중에 생긴 스크롤은 무시)
+      if (!full && !document.fullscreenElement) { savedY = window.scrollY; savedH = window.innerHeight; }
+      // 한 프레임에 한 번만 계산
+      if (!raf) raf = requestAnimationFrame(update);
+    // 함수 끝
+    };
+    // 영상 전체화면 들어가고 나올 때
+    const onFull = () => {
+      // 들어갈 때
+      if (document.fullscreenElement) {
+        // 계산 멈춤 (기억해 둔 위치·높이는 들어가기 직전 값)
+        full = true;
+        // 전체화면 중 휠로 섹션이 넘어가지 않게 스냅 잠금
+        document.documentElement.setAttribute('data-snap-lock', '');
+        // 들어갈 때 끝
+        return;
+      // 조건 끝
+      }
+      // 나올 때: 기다리기 시작한 시각
+      const t0 = performance.now();
+      // 원래 위치에 붙잡아 둔 프레임 수
+      let held = 0;
+      // 매 프레임: 화면 높이가 돌아올 때까지 기다린 뒤, 몇 프레임 동안 원래 위치에 고정 (브라우저가 나중에 스크롤을 움직여도 되돌림)
+      const hold = () => {
+        // 화면 높이가 아직 안 돌아왔으면 (최대 1초) 다음 프레임에 다시
+        if (window.innerHeight !== savedH && performance.now() - t0 < 1000) { requestAnimationFrame(hold); return; }
+        // 원래 위치가 아니면 되돌림
+        if (Math.abs(window.scrollY - savedY) > 1) window.scrollTo(0, savedY);
+        // 고정한 프레임 수 +1
+        held += 1;
+        // 20프레임(약 0.3초) 동안 계속 고정
+        if (held < 20) { requestAnimationFrame(hold); return; }
+        // 스냅 잠금 해제
+        document.documentElement.removeAttribute('data-snap-lock');
+        // 계산 다시 시작
+        full = false;
+      // 한 프레임 끝
+      };
+      // 다음 프레임부터 시작
+      requestAnimationFrame(hold);
+    // 함수 끝
+    };
+    // 전체화면 변화 연결
+    document.addEventListener('fullscreenchange', onFull);
     // 스냅 시작 연결
     window.addEventListener('snap:start', onSnapStart);
     // 스냅 끝 연결
@@ -244,6 +339,8 @@ export default function ProjectsDesigner() {
       window.removeEventListener('scroll', onScroll);
       // 창 크기 변경 해제
       window.removeEventListener('resize', onScroll);
+      // 전체화면 변화 해제
+      document.removeEventListener('fullscreenchange', onFull);
       // 남은 예약 취소
       cancelAnimationFrame(raf);
     // 정리 끝
@@ -355,7 +452,7 @@ export default function ProjectsDesigner() {
         // 큰 창 안에서 한 칸씩 다가오거나 물러날 때: 건너가는 카드보다 살짝 늦게 출발해서 끝에 아주 살짝 넘쳤다 돌아오며 멈춤 (튕김 0.625 → 0.3)
         const shift = open && wasOpen;
         // 첫 화면이면 평면 띠 자리, 큰 창이면 3D로 쌓인 자리
-        gsap.to(el, { ...(open ? stackPos(slot, st) : { ...stripPos(slot), ...FLAT }), duration: shift ? d * 1.1 : d, delay: shift ? d * 0.12 : 0, ease: shift ? 'back.out(0.3)' : ease, overwrite: 'auto' });
+        gsap.to(el, { ...(open ? stackPos(slot, st) : { ...stripPos(slot, DESIGN_PROJECTS[i].empty), ...FLAT }), duration: shift ? d * 1.1 : d, delay: shift ? d * 0.12 : 0, ease: shift ? 'back.out(0.3)' : ease, overwrite: 'auto' });
         // 이 카드 끝
         return;
       // 조건 끝
@@ -396,8 +493,8 @@ export default function ProjectsDesigner() {
       // 반복 끝
       ))}
 
-      {/* 화면에 붙어 있는 무대 (스크롤해도 화면 5장 동안 그대로) */}
-      <div ref={stageRef} className="pj__stage">
+      {/* 화면에 붙어 있는 무대 (스크롤해도 화면 5장 동안 그대로) / 영상 재생 중이면 is-playing → 글자를 카드 뒤로 */}
+      <div ref={stageRef} className={`pj__stage${playing >= 0 ? ' is-playing' : ''}`}>
         {/* 왼쪽 큰 글자 MY */}
         <h2 className="pj__word pj__word--my" aria-label="MY PROJECTS">MY</h2>
         {/* 오른쪽 큰 글자 PROJECTS (넓은 칸 위에 겹침) */}
@@ -406,7 +503,7 @@ export default function ProjectsDesigner() {
         {/* 카드 4장: 첫 화면은 띠(왼쪽이 맨 앞), 큰 창은 맨 앞 카드가 창 본문·나머지는 창 위쪽 띠 (위치·크기·쌓임은 GSAP) */}
         {DESIGN_PROJECTS.map((p, i) => (
           // 카드 하나 (처음 자리 = 첫 화면 띠, 첫 프로젝트가 맨 앞)
-          <div key={p.title || 'empty'} className={`pj__card${p.empty ? ' is-empty' : ''}`} style={{ ...stripPos(slotOf(i, 0)), zIndex: COUNT - slotOf(i, 0) }}>
+          <div key={p.title || 'empty'} className={`pj__card${p.empty ? ' is-empty' : ''}`} style={{ ...stripPos(slotOf(i, 0), p.empty), zIndex: COUNT - slotOf(i, 0) }}>
             {/* 썸네일 (이미지 → 없으면 영상 썸네일) */}
             {thumbOf(p) && <img src={thumbOf(p)} alt="" />}
             {/* 빈 프로젝트: 피그마 선택 틀처럼 네 모서리 네모 + 가운데 + 표시 */}
@@ -454,15 +551,33 @@ export default function ProjectsDesigner() {
           <h3 className="pj__title">{current.title}</h3>
           {/* 한 줄 소개 */}
           <p className="pj__summary">{current.summary}</p>
+          {/* 밝은 복사본 (#F2F2F2, 맨 앞 카드와 겹치는 영역만 보임 = 글자 반전) */}
+          <div className="pj__ink" aria-hidden="true">
+            {/* 제목 복사 */}
+            <p className="pj__title">{current.title}</p>
+            {/* 소개 복사 */}
+            <p className="pj__summary">{current.summary}</p>
+          {/* 복사본 끝 */}
+          </div>
         {/* 제목 묶음 끝 */}
         </div>
 
         {/* 큰 창 오른쪽 아래: 사용 툴 목록 */}
-        <ul className="pj__tools">
-          {/* 툴마다 한 줄 */}
-          {current.tools.map((t) => <li key={t}>{t}</li>)}
-        {/* 툴 목록 끝 */}
-        </ul>
+        <div className="pj__tools">
+          {/* 툴 목록 */}
+          <ul className="pj__tool-list">
+            {/* 툴마다 한 줄 */}
+            {current.tools.map((t) => <li key={t}>{t}</li>)}
+          {/* 목록 끝 */}
+          </ul>
+          {/* 밝은 복사본 (#F2F2F2, 맨 앞 카드와 겹치는 영역만 보임) */}
+          <ul className="pj__tool-list pj__ink" aria-hidden="true">
+            {/* 툴마다 한 줄 */}
+            {current.tools.map((t) => <li key={t}>{t}</li>)}
+          {/* 복사본 끝 */}
+          </ul>
+        {/* 툴 묶음 끝 */}
+        </div>
       {/* 무대 끝 */}
       </div>
     {/* 섹션 끝 */}

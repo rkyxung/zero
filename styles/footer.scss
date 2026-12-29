@@ -105,7 +105,7 @@
 
 .footer__copy { // 아래 가운데 저작권
   position: absolute; // 푸터 기준 배치
-  left: vw(920); // 가운데 x 920px
+  left: 50%; // 창 너비의 정가운데
   top: vh(145); // y 76px
   transform: translateX(-50%); // 가운데 정렬
   font-size: vw(16); // 16px

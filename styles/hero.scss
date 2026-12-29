@@ -196,7 +196,7 @@
   width: vw(1.5); // 선 두께 1.5px → 0.078vw
   background: $blue; // 파란색
   pointer-events: none; // 마우스 이벤트 방해하지 않음
-  transition: opacity 0.3s; // 스플래시 뒤 부드럽게 나타남
+  transition: opacity 0.3s; // 랜딩 뒤 부드럽게 나타남
 } // .hero__cross-x 끝
 
 .hero__cross-y { // 커서 위치의 가로선
@@ -207,7 +207,7 @@
   height: vh(1.5); // 선 두께 1.5px → 0.139vh
   background: $blue; // 파란색
   pointer-events: none; // 마우스 이벤트 방해하지 않음
-  transition: opacity 0.3s; // 스플래시 뒤 부드럽게 나타남
+  transition: opacity 0.3s; // 랜딩 뒤 부드럽게 나타남
 } // .hero__cross-y 끝
 
 .hero__coord-tag { // 커서를 따라다니는 X·Y 좌표 태그
@@ -224,8 +224,13 @@
   font-size: vw(16); // 글자 크기 16px → 0.833vw
   white-space: pre; // 공백 두 칸 유지 + 줄바꿈 방지
   pointer-events: none; // 마우스 이벤트 방해하지 않음
-  transition: opacity 0.3s; // 스플래시 뒤 부드럽게 나타남
+  transition: opacity 0.3s; // 랜딩 뒤 부드럽게 나타남
 } // .hero__coord-tag 끝
+
+.hero-switch.is-expanding .hero__coord-tag { // 클릭해서 원이 커지며 모드가 바뀌는 동안
+  opacity: 0; // 좌표 태그 숨김 (원 위로 튀어나와 다음 모드 화면에 남지 않게)
+  transition: none; // 페이드 없이 바로
+} // 전환 중 숨김 끝
 
 // --sx, --sy, --sw, --sh 는 Hero_designer.jsx가 넣어주는 선택한 메뉴 항목의 위치·크기 (px)
 .hero.is-snapped .hero__cross-x { // 메뉴 항목에 올렸을 때 세로선
@@ -269,11 +274,11 @@
 .hero__handle--bl { left: vw(-5); bottom: vw(-5); } // 왼쪽 아래 모서리
 .hero__handle--br { right: vw(-5); bottom: vw(-5); } // 오른쪽 아래 모서리
 
-.is-intro .hero__cross-x, // 스플래시 중에는 세로선 숨김
-.is-intro .hero__cross-y, // 스플래시 중에는 가로선 숨김
-.is-intro .hero__coord-tag { // 스플래시 중에는 좌표 태그 숨김
+.is-intro .hero__cross-x, // 랜딩 중에는 세로선 숨김
+.is-intro .hero__cross-y, // 랜딩 중에는 가로선 숨김
+.is-intro .hero__coord-tag { // 랜딩 중에는 좌표 태그 숨김
   opacity: 0; // 투명하게
-} // 스플래시 중 숨김 끝
+} // 랜딩 중 숨김 끝
 
 // ----- 안내 문구 -----
 .hero__hint { // 오른쪽 아래 "커서를 움직여 보고, 클릭해 보세요"
@@ -298,8 +303,30 @@
   color: $white; // 기본 글자색 #FBFBFB
   font-family: var(--font-developer); // 기본 폰트 JetBrains Mono
   background-color: $ink; // 배경색 #16171A
-  @include dot-grid; // 점 그리드 배경 (_tokens.scss의 dot-grid, 스플래시와 똑같은 점)
+  isolation: isolate; // 점 그리드(::before)·일렁이는 점(캔버스)을 배경 바로 위, 글자 아래에 두기 위한 기준
 } // .hero--developer 끝
+
+.hero--developer::before { // 점 그리드 (따로 떼어서 커서 원 주변만 가릴 수 있게)
+  content: ''; // 빈 내용
+  position: absolute; // 섹션 기준
+  inset: 0; // 꽉 채움
+  z-index: -1; // 글자 아래
+  pointer-events: none; // 클릭 통과
+  @include dot-grid; // 점 그리드 배경 (_tokens.scss의 dot-grid, 랜딩과 똑같은 점)
+} // 점 그리드 끝
+
+.hero--developer.is-ripple::before { // 일렁임이 켜진 바닥 화면: 커서 원 바깥 띠(--ro) 안의 CSS 점은 가림 (그 자리는 캔버스가 움직이며 그림)
+  mask-image: radial-gradient(circle at var(--cx) var(--cy), transparent var(--ro, 0px), #000 var(--ro, 0px)); // 원 안은 투명, 밖은 그대로
+} // 가림 끝
+
+.hero__ripple { // 일렁이는 점 캔버스
+  position: absolute; // 섹션 기준
+  inset: 0; // 꽉 채움
+  width: 100%; // 섹션 너비 (실제 픽셀 크기는 JSX가 맞춤)
+  height: 100%; // 섹션 높이
+  z-index: -1; // 점 그리드 위 · 글자 아래 (같은 -1이라 뒤에 나온 캔버스가 위)
+  pointer-events: none; // 클릭 통과
+} // 캔버스 끝
 
 .hero--developer .hero__role { // DEVELOPER 글자
   top: vh(683); // 위에서 683px (새 시안, 디자이너보다 3px 위)

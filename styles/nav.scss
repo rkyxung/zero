@@ -35,13 +35,13 @@ $panel-line: rgba($paper, 0.1); // 개발자 패널 테두리·구분선 (#F2F2F
   align-items: flex-end; // 오른쪽 정렬 (버튼 기준)
   cursor: pointer; // 메뉴 위에서는 손가락 커서
   pointer-events: none; // 메뉴 묶음의 빈 영역(숨은 목록 자리)은 마우스에 반응하지 않음 → 버튼에 올려야만 열림
-  transition: opacity 0.6s ease, visibility 0.6s; // 스플래시 뒤 부드럽게 페이드 인 (띡 하고 나타나지 않게)
+  transition: opacity 0.6s ease, visibility 0.6s; // 랜딩 뒤 부드럽게 페이드 인 (띡 하고 나타나지 않게)
 } // .nav 끝
 
-.is-intro .nav { // 스플래시 중에는
+.is-intro .nav { // 랜딩 중에는
   opacity: 0; // 메뉴 숨김 (와이어프레임)
   visibility: hidden; // 키보드로도 못 가게
-} // 스플래시 중 숨김 끝
+} // 랜딩 중 숨김 끝
 
 .nav--designer { // 디자이너 메뉴
   font-family: var(--font-designer); // SUIT
@@ -181,7 +181,9 @@ $panel-line: rgba($paper, 0.1); // 개발자 패널 테두리·구분선 (#F2F2F
   border: none; // 버튼 기본 테두리 제거
   border-radius: vw(16); // 완전히 둥근 끝
   background: $blue; // 디자이너: 파란 알약
+  box-shadow: inset 0 0 0 vw(2) $blue; // 알약 안쪽 파란 테두리 2px (평소엔 바탕과 같은 색, 전환 중 바탕이 회색으로 빠져도 알약 모양이 보이게)
   cursor: pointer; // 손가락 커서
+  transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s; // 누르면 바뀔 모드의 알약 색으로 서서히
 } // 토글 끝
 
 .nav__knob { // 동그란 손잡이
@@ -195,12 +197,23 @@ $panel-line: rgba($paper, 0.1); // 개발자 패널 테두리·구분선 (#F2F2F
   border-radius: 50%; // 동그랗게
   background: $white; // 흰 손잡이
   transform: translateY(-50%); // 세로 가운데 맞춤
-  transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1); // 반대쪽으로 부드럽게 미끄러짐
+  transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s; // 반대쪽으로 부드럽게 미끄러지며 색도 바뀜
 } // 손잡이 끝
+
+.nav__toggle.is-flip { // 누른 직후 (디자이너 → 개발자)
+  background: rgba($paper, 0.1); // 알약이 개발자 회색으로
+} // 알약 바뀜 끝
 
 .nav__toggle.is-flip .nav__knob { // 누른 직후 (디자이너 → 개발자)
   left: calc(100% - #{vw(29)}); // 오른쪽 끝으로 이동
+  background: $blue; // 손잡이가 개발자 파란 원으로
+  animation: nav-knob-stretch 0.35s cubic-bezier(0.22, 1, 0.36, 1); // 미끄러지는 중간에 가로로 살짝 늘어남
 } // 손잡이 이동 끝
+
+@keyframes nav-knob-stretch { // 끈적하게 끌려가는 느낌
+  0%, 100% { width: vw(26); } // 처음·끝: 원
+  45% { width: vw(32); } // 가운데쯤: 가로로 늘어남 (26 → 32px)
+} // 늘어남 끝
 
 .nav__toggle:focus-visible { // 키보드로 왔을 때
   outline: vw(2) solid $blue; // 파란 테두리로 위치 표시
@@ -209,17 +222,26 @@ $panel-line: rgba($paper, 0.1); // 개발자 패널 테두리·구분선 (#F2F2F
 
 .nav--developer .nav__toggle { // 개발자 토글: 어두운 알약 (크기는 디자이너와 같음)
   background: rgba($paper, 0.1); // 어두운 회색 알약 (#F2F2F2 10%)
+  box-shadow: inset 0 0 0 vw(2) transparent; // 개발자는 테두리 없음
 } // 개발자 토글 끝
 
 .nav--developer .nav__knob { // 개발자 손잡이: 오른쪽 파란 원 (크기는 디자이너와 같음)
   left: calc(100% - #{vw(29)}); // 오른쪽 끝 (디자이너 이동 위치와 같음)
-  border: none; // 테두리 없음
-  background: $blue; // 파란 손잡이
+  background: $blue; // 파란 손잡이 (파란 테두리는 바탕과 같은 색이라 안 보임 → 디자이너 흰 원으로 바뀔 때 테두리가 그대로 남음)
 } // 개발자 손잡이 끝
+
+.nav--developer .nav__toggle.is-flip { // 누른 직후 (개발자 → 디자이너)
+  background: $blue; // 알약이 디자이너 파랑으로
+} // 알약 바뀜 끝
 
 .nav--developer .nav__toggle.is-flip .nav__knob { // 누른 직후 (개발자 → 디자이너)
   left: vw(3); // 왼쪽 끝으로 이동 (디자이너 시작 위치와 같음)
+  background: $white; // 손잡이가 디자이너 흰 원으로
 } // 개발자 손잡이 이동 끝
+
+@media (prefers-reduced-motion: reduce) { // 애니메이션 줄이기 설정이면
+  .nav__toggle.is-flip .nav__knob { animation: none; } // 늘어나는 움직임 끔 (색·위치는 그대로 바뀜)
+} // 설정 끝
 
 .nav__paren { // 항목의 ( ) 괄호
   font-size: vw(32); // 괄호 크기 32px
@@ -350,7 +372,7 @@ $panel-line: rgba($paper, 0.1); // 개발자 패널 테두리·구분선 (#F2F2F
 
 .nav-coord--designer { // 디자이너 라벨 (피그마 (0, 0) 그룹: 가운데 x 78, 위 48)
   left: vw(47); // 가운데 x 78px
-  top: vh(45); // 위에서 48px (스플래시 (0, 0)이 날아와 앉는 자리)
+  top: vh(45); // 위에서 48px (랜딩 (0, 0)이 날아와 앉는 자리)
   font-family: var(--font-designer); // SUIT
   font-weight: 700; // Bold
   color: #000; // 검정 (프로필·컨택트 시안)
@@ -381,21 +403,25 @@ $panel-line: rgba($paper, 0.1); // 개발자 패널 테두리·구분선 (#F2F2F
   visibility: hidden; // 키보드로도 못 가게
 } // 히어로 숨김 끝
 
-.is-splash .hero__coord { // 스플래시가 남아 있는 동안 히어로 라벨 숨김 (스플래시의 같은 라벨과 겹쳐 두 번 그려지면 글자가 두꺼워 보임)
-  opacity: 0; // 숨김 → 스플래시가 사라지는 같은 순간 바로 나타나 바꿔치기가 안 보임
-} // 스플래시 중 숨김 끝
+.is-landing .hero__coord.nav-coord--designer { // 디자이너: 랜딩이 남아 있는 동안 히어로 라벨 숨김 (랜딩의 같은 라벨과 겹쳐 두 번 그려지면 글자가 두꺼워 보임)
+  opacity: 0; // 숨김 → 랜딩이 사라지는 같은 순간 바로 나타나 바꿔치기가 안 보임
+} // 랜딩 중 숨김 끝
 
 .hero__coord { // 히어로 안의 좌표 라벨 (모양·위치는 .nav-coord 그대로)
-  transition: none; // 스플래시 라벨과 같은 순간 바로 바뀌도록 페이드 없음
+  transition: none; // 랜딩 라벨과 같은 순간 바로 바뀌도록 페이드 없음
   position: absolute; // 히어로 화면 안에 배치 (원에 같이 잘리도록 fixed 대신)
   z-index: auto; // .nav-coord의 z-index 30을 끔 (켜져 있으면 바닥 화면 라벨이 원 안 화면 위로 튀어나와 겹쳐 보임)
   pointer-events: none; // 클릭은 아래 히어로로 통과 (누르면 모드 전환)
 } // 히어로 라벨 끝
 
-.is-intro .nav-coord { // 스플래시 중에는
-  opacity: 0; // 스플래시의 (0, 0)이 날아와 자리 잡을 때까지 숨김
+.hero__coord.nav-coord--developer { // 개발자 히어로 라벨 (랜딩에 날아오는 라벨이 없음)
+  transition: opacity 0.6s ease, visibility 0.6s; // 메뉴와 같은 순간·같은 속도로 페이드 인 (랜딩이 끝날 때 혼자 늦게 뜨지 않게)
+} // 개발자 히어로 라벨 끝
+
+.is-intro .nav-coord { // 랜딩 중에는
+  opacity: 0; // 랜딩의 (0, 0)이 날아와 자리 잡을 때까지 숨김
   visibility: hidden; // 키보드로도 못 가게
-} // 스플래시 중 숨김 끝
+} // 랜딩 중 숨김 끝
 
 // ----- 메뉴 항목 선택 박스 (디자이너, 히어로 밖 모든 섹션 / 히어로는 hero.scss의 자체 박스) -----
 // --sx, --sy, --sw, --sh: Nav.jsx가 GSAP으로 넣는 선택한 항목의 화면 위치·크기 (px)

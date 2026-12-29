@@ -44,7 +44,7 @@ $tick-short: #616161; // 줄자 짧은 눈금 색 (오퍼시티 없이 단색)
   @return repeating-linear-gradient($dir, transparent 0 $offset, $color $offset calc(#{$offset} + #{$size}), transparent calc(#{$offset} + #{$size}) $step); // 간격마다 선 하나
 } // rep-line 끝
 
-@mixin dot-grid { // 개발자 점 그리드 배경 (히어로와 스플래시가 똑같이 쓰도록 묶음)
+@mixin dot-grid { // 개발자 점 그리드 배경 (히어로와 랜딩이 똑같이 쓰도록 묶음)
   background-image: radial-gradient(circle, $dot-color vw(2), transparent vw(2.5)); // 점 하나, 반지름 2px → 0.104vw (칸 가운데에 그림)
   background-size: $cell-w $cell-h; // 디자이너 선 그리드와 같은 80px 칸마다 점 하나
   background-position: vw(1) vh(1); // 칸 가운데 점이 디자이너 선 중심(41 + 80px마다)에 오도록 반 칸 당김 (41 - 40 = 1)

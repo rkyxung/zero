@@ -46,7 +46,7 @@ export default function Nav({ mode = 'designer', current = 0, onItemHover = () =
   useEffect(() => setFlip(false), [mode]);
   // 사라질 때 예약 취소
   useEffect(() => () => clearTimeout(flipTimer.current), []);
-  // 토글을 눌렀을 때: 손잡이가 미끄러지고(0.25초) → 드롭다운이 닫히고(0.3초) → 다 닫힌 뒤 모드 전환
+  // 토글을 눌렀을 때: 손잡이가 미끄러지며 색이 바뀌고(0.35초) → 드롭다운이 닫히고(0.3초) → 다 닫힌 뒤 모드 전환
   // (레이아웃이 다른 두 메뉴가 열린 채로 바뀌면 어색해서, 닫힌 상태에서 바꿈)
   const toggleMode = () => {
     // 이미 넘어가는 중이면 무시
@@ -59,8 +59,8 @@ export default function Nav({ mode = 'designer', current = 0, onItemHover = () =
       closeNav();
       // 다 접힌 뒤 모드 바꾸기
       flipTimer.current = setTimeout(onToggleMode, 300);
-    // 손잡이 이동 시간
-    }, 250);
+    // 손잡이 이동 시간 (nav.scss 0.35초와 같음)
+    }, 350);
   // 함수 끝
   };
   // 토글 버튼 (디자이너: 파란 알약 + 왼쪽 흰 손잡이 / 개발자: 어두운 알약 + 오른쪽 파란 손잡이)

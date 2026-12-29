@@ -317,9 +317,9 @@ $cursor-color: $blue; // 피그마 멀티플레이어 커서 색 (포인트 파�
 .cdev__guide { // 들여쓰기 안내선 (피그마 Line 138)
   position: absolute; // 섹션 기준 배치
   left: vw(171); // x 171px
-  top: vh(330); // 위에서 330px (코드 줄과 같이 39px 내림)
+  top: vh(345); // 위에서 345px (03줄 글자와 띄운 간격을 07줄 쪽 간격과 같게)
   width: 1px; // 두께 1px
-  height: vh(244); // 길이 244px
+  height: vh(229); // 길이 229px (아래 끝 574px은 그대로 → 07줄 간격 유지)
   background: rgba($paper, 0.4); // #F2F2F2 40%
   transform-origin: top; // 위에서 아래로 자라게 (07줄까지 다 찍히면 컴포넌트가 scaleY(1)로)
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); // 0.35초 동안 빠르게 쭉 그어짐

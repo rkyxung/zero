@@ -28,10 +28,9 @@ import { loadReview } from './codeReview.js';
 // 코드리뷰 화면 조각 (코드 창 · 설명 글)
 import { CodeView, ReviewText } from './ReviewView.jsx';
 
-// 개발자 프로젝트 9개 (1~7번은 zero_2025 포트폴리오 내용 그대로, 8·9번은 새로 추가)
+// 개발자 프로젝트 9개 (순서: PIVOT TIME · The Line · Linker · CODE404 · Spikle · CLIMB ON · LUCY · 도시를 지켜라 · gayoung's space)
 // video: 구글 드라이브 영상 (상세를 열면 가운데 창에서 재생) / review: 코드리뷰 폴더 (src/codeReview/폴더이름)
 // image: 카드 썸네일 (나중에 넣을 자리, 지금은 null → 회색) / site·github: 링크 (없으면 null)
-// 8·9번(Linker, The Line Goes Where I Go)은 이미지만 있고 내용은 나중에 채움
 export const DEV_PROJECTS = [
   // 1. PIVOT TIME (웹)
   {
@@ -65,38 +64,69 @@ export const DEV_PROJECTS = [
     image: projectImg('pivot-time.jpg'), // 썸네일 (public/projectImgs/pivot-time.jpg)
   // 1번 끝
   },
-  // 2. Spikle (웹)
+  // 2. The Line Goes Where I Go (웹)
   {
     // 제목
-    title: 'Spikle',
+    title: 'The Line Goes Where I Go',
     // 기간
-    period: '2025.03 - 2025.06',
+    period: '2025.09 - 2025.12',
     // 역할
-    role: '3인 팀 · 프로그래밍 담당',
+    role: '1인 프로젝트',
     // 한 줄 소개
-    summary: "혈당 스파이크 관리와 건강 습관 형성을 돕는 모바일 앱 'Spikle'을 소개하는 웹",
+    summary: '3D 책을 펼쳐 계원예술대학교에서의 학교 생활을 그림과 글로 소개하는 인터랙티브 웹',
     // 주요 내용
     details: [
-      'Intersection Observer 기반으로 섹션 전환 트리거를 재정비해 스크롤 흐름 안정화', // 스크롤
-      '호버/클릭 이벤트로 섹션 간 시각적 이동을 자연스럽게 연결', // 전환
-      '앱의 핵심 기능, 사용자 여정, 디자인 시스템을 스크롤 중심 동선으로 풀어낸 정보 구조 구성', // 구조
+      'Three.js로 표지·속지·책등을 직접 구성하고, 스크롤 진행률에 따라 책 세우기 → 펼치기 → 줌인 → 닫기까지 이어지는 3D 모션 구현', // 3D 책
+      '페이지마다 SVG 선 드로잉과 글 타이핑을 스크롤에 동기화하고, 페이지 내용을 JSON 데이터로 분리해 관리', // 드로잉·타이핑
+      '붓으로 그림을 문지르면 실제 사진이 드러나는 지우기 인터랙션과 페이지 넘김·필기·배경음 사운드 연출', // 지우기·사운드
     // 주요 내용 끝
     ],
     // 사용 기술
-    stack: ['HTML', 'CSS', 'JavaScript'],
+    stack: ['HTML', 'CSS', 'JavaScript', 'Three.js'],
     // 사이트
-    site: 'https://rkyxung.github.io/SPIKLE/',
+    site: 'https://rkyxung.github.io/TheLineGoesWhereIGo/',
     // 깃허브
-    github: 'https://github.com/rkyxung/SPIKLE',
-    // 코드리뷰 폴더
-    review: 'SPIKLE',
-    // 영상
-    video: 'https://drive.google.com/file/d/14CQCXaPZc7AHlMCq09ZX18qMufb3rzGy/preview?usp=sharing&rm=minimal',
-    // 썸네일 (나중에)
-    image: projectImg('spikle.jpg'), // 썸네일 (public/projectImgs/spikle.jpg)
+    github: 'https://github.com/rkyxung/TheLineGoesWhereIGo',
+    // 코드리뷰 폴더 (src/codeReview/THELINE)
+    review: 'THELINE',
+    // 영상 (구글 드라이브 미리보기)
+    video: 'https://drive.google.com/file/d/1eoPHp0nQteCGlF17j9Vx6HVY_ykQGHN4/preview?usp=sharing&rm=minimal',
+    // 썸네일
+    image: projectImg('TheLineGoesWhereIGo.png'), // 썸네일 (public/projectImgs/TheLineGoesWhereIGo.png)
   // 2번 끝
   },
-  // 3. CODE404 (웹)
+  // 3. Linker (웹)
+  {
+    // 제목
+    title: 'Linker',
+    // 기간
+    period: '2025.09 - 2025.12',
+    // 역할
+    role: '1인 프로젝트',
+    // 한 줄 소개
+    summary: '학교 팀플부터 공모전까지, 함께할 팀원을 찾고 모을 수 있는 팀 매칭 커뮤니티 웹',
+    // 주요 내용
+    details: [
+      'Express와 MongoDB로 회원가입·로그인, 캠퍼스/공모전 팀원 모집·팀 구하기, 커뮤니티 게시판의 작성·조회·수정·삭제 전체 구현', // CRUD
+      '세션 기반 인증과 bcrypt 비밀번호 해싱으로 로그인 상태를 관리하고, 로그인하지 않은 사용자의 접근 차단', // 인증
+      '스크랩·좋아요·폴더 저장과 스크랩 수 기반 인기글을 구성해, 관심 있는 모집글을 모아 보는 흐름 설계', // 스크랩·폴더
+    // 주요 내용 끝
+    ],
+    // 사용 기술
+    stack: ['Node.js', 'Express', 'MongoDB', 'Mongoose', 'EJS', 'CSS'],
+    // 사이트
+    site: 'https://linker-dcuj.onrender.com/',
+    // 깃허브
+    github: 'https://github.com/rkyxung/linker',
+    // 코드리뷰 폴더 (src/codeReview/LINKER)
+    review: 'LINKER',
+    // 영상 (구글 드라이브 미리보기)
+    video: 'https://drive.google.com/file/d/17uXL4TjEtHjfsaMqVaTYJOyf-GMfv0GS/preview?usp=sharing&rm=minimal',
+    // 썸네일
+    image: projectImg('Linker.png'), // 썸네일 (public/projectImgs/Linker.png)
+  // 3번 끝
+  },
+  // 4. CODE404 (웹)
   {
     // 제목
     title: 'CODE404: System.themepark',
@@ -126,9 +156,40 @@ export const DEV_PROJECTS = [
     video: 'https://drive.google.com/file/d/1fSotnI12Q4ZGIxZB41UE6N65BmTBqT9n/preview?usp=sharing&rm=minimal',
     // 썸네일 (나중에)
     image: projectImg('code404.jpg'), // 썸네일 (public/projectImgs/code404.jpg)
-  // 3번 끝
+  // 4번 끝
   },
-  // 4. CLIMB ON (웹)
+  // 5. Spikle (웹)
+  {
+    // 제목
+    title: 'Spikle',
+    // 기간
+    period: '2025.03 - 2025.06',
+    // 역할
+    role: '3인 팀 · 프로그래밍 담당',
+    // 한 줄 소개
+    summary: "혈당 스파이크 관리와 건강 습관 형성을 돕는 모바일 앱 'Spikle'을 소개하는 웹",
+    // 주요 내용
+    details: [
+      'Intersection Observer 기반으로 섹션 전환 트리거를 재정비해 스크롤 흐름 안정화', // 스크롤
+      '호버/클릭 이벤트로 섹션 간 시각적 이동을 자연스럽게 연결', // 전환
+      '앱의 핵심 기능, 사용자 여정, 디자인 시스템을 스크롤 중심 동선으로 풀어낸 정보 구조 구성', // 구조
+    // 주요 내용 끝
+    ],
+    // 사용 기술
+    stack: ['HTML', 'CSS', 'JavaScript'],
+    // 사이트
+    site: 'https://rkyxung.github.io/SPIKLE/',
+    // 깃허브
+    github: 'https://github.com/rkyxung/SPIKLE',
+    // 코드리뷰 폴더
+    review: 'SPIKLE',
+    // 영상
+    video: 'https://drive.google.com/file/d/14CQCXaPZc7AHlMCq09ZX18qMufb3rzGy/preview?usp=sharing&rm=minimal',
+    // 썸네일 (나중에)
+    image: projectImg('spikle.jpg'), // 썸네일 (public/projectImgs/spikle.jpg)
+  // 5번 끝
+  },
+  // 6. CLIMB ON (웹)
   {
     // 제목
     title: 'CLIMB ON',
@@ -158,9 +219,9 @@ export const DEV_PROJECTS = [
     video: 'https://drive.google.com/file/d/1KsrrmxYIgBFaK6VL87ct0W3CKy1JKL6b/preview?usp=sharing&rm=minimal',
     // 썸네일 (나중에)
     image: projectImg('climb-on.jpg'), // 썸네일 (public/projectImgs/climb-on.jpg)
-  // 4번 끝
+  // 6번 끝
   },
-  // 5. LUCY (웹)
+  // 7. LUCY (웹)
   {
     // 제목
     title: 'LUCY',
@@ -190,9 +251,9 @@ export const DEV_PROJECTS = [
     video: 'https://drive.google.com/file/d/162dNeWC1dOtD2hzoHaGrcVEojubCLB3z/preview?usp=sharing&rm=minimal',
     // 썸네일 (나중에)
     image: projectImg('LUCY.png'), // 썸네일 (public/projectImgs/LUCY.png)
-  // 5번 끝
+  // 7번 끝
   },
-  // 6. 도시를 지켜라! (Unity)
+  // 8. 도시를 지켜라! (Unity)
   {
     // 제목
     title: '도시를 지켜라! 드론의 습격',
@@ -222,9 +283,9 @@ export const DEV_PROJECTS = [
     video: 'https://drive.google.com/file/d/1wASq-scSw8Kqxtght0Uwyj_8sBCPWvBQ/preview?usp=sharing&rm=minimal',
     // 썸네일 (나중에)
     image: projectImg('Defend the City.png'), // 썸네일 (public/projectImgs/Defend the City.png)
-  // 6번 끝
+  // 8번 끝
   },
-  // 7. gayoung's space (Unity)
+  // 9. gayoung's space (Unity)
   {
     // 제목
     title: "gayoung's space",
@@ -254,58 +315,6 @@ export const DEV_PROJECTS = [
     video: 'https://drive.google.com/file/d/1dvHx_ytMvkn5hrjRAgX_BiD5CiH1l4Ik/preview?usp=sharing&rm=minimal',
     // 썸네일 (나중에)
     image: projectImg("Gayoung's Space.png"), // 썸네일 (public/projectImgs/Gayoung's Space.png)
-  // 7번 끝
-  },
-  // 8. Linker (내용은 나중에 채움)
-  {
-    // 제목
-    title: 'Linker',
-    // 기간 (나중에)
-    period: '',
-    // 역할 (나중에)
-    role: '',
-    // 한 줄 소개 (나중에)
-    summary: '',
-    // 주요 내용 (나중에)
-    details: [],
-    // 사용 기술 (나중에)
-    stack: [],
-    // 사이트 (없음)
-    site: null,
-    // 깃허브 (없음)
-    github: null,
-    // 코드리뷰 폴더 (나중에 src/codeReview/LINKER에 md를 넣으면 바로 탭이 생김, 지금은 coming soon)
-    review: 'LINKER',
-    // 영상 (없음)
-    video: null,
-    // 썸네일
-    image: projectImg('Linker.png'), // 썸네일 (public/projectImgs/Linker.png)
-  // 8번 끝
-  },
-  // 9. The Line Goes Where I Go (내용은 나중에 채움)
-  {
-    // 제목
-    title: 'The Line Goes Where I Go',
-    // 기간 (나중에)
-    period: '',
-    // 역할 (나중에)
-    role: '',
-    // 한 줄 소개 (나중에)
-    summary: '',
-    // 주요 내용 (나중에)
-    details: [],
-    // 사용 기술 (나중에)
-    stack: [],
-    // 사이트 (없음)
-    site: null,
-    // 깃허브 (없음)
-    github: null,
-    // 코드리뷰 폴더 (나중에 src/codeReview/THELINE에 md를 넣으면 바로 탭이 생김, 지금은 coming soon)
-    review: 'THELINE',
-    // 영상 (없음)
-    video: null,
-    // 썸네일
-    image: projectImg('TheLineGoesWhereIGo.png'), // 썸네일 (public/projectImgs/TheLineGoesWhereIGo.png)
   // 9번 끝
   },
 // 목록 끝
@@ -677,6 +686,63 @@ export default function ProjectsDeveloper() {
   // 함수 끝
   };
 
+  // 방금 화살표로 프로젝트를 넘겼는지 (새 내용이 그려진 직후 스크롤 맨 위로)
+  const pendingSwap = useRef(false);
+
+  // 상단 ‹ › 화살표: 모달은 그대로 두고 이전(-1)·다음(1) 프로젝트로 내용만 바꿈 (끝에서 처음으로 돌아감)
+  const goProject = (dir) => {
+    // 애니메이션 중이거나 닫혀 있으면 무시
+    if (busy.current || openRef.current < 0) return;
+    // 지금 프로젝트 번호
+    const cur = openRef.current;
+    // 넘어갈 프로젝트 번호 (처음·끝에서 반대쪽 끝으로)
+    const next = (cur + dir + CARD_COUNT) % CARD_COUNT;
+    // 원통 카드들
+    const cards = ringRef.current.querySelectorAll('.pr__card');
+    // 지금 카드 다시 보이게 (모달 뒤에서 숨겨져 있던 카드)
+    gsap.set(cards[cur], { clearProps: 'opacity' });
+    // 넘어갈 카드는 숨김 (모달이 그 카드에서 나온 것처럼)
+    gsap.set(cards[next], { opacity: 0 });
+    // 회전 상태
+    const s = spin.current;
+    // 넘어갈 카드까지 남은 각도 (가장 가까운 방향: -180 ~ 180 안으로 보정)
+    const diff = ((((next * STEP_DEG - s.angle) % 360) + 540) % 360) - 180;
+    // 뒤의 원통도 그 카드가 정면에 오도록 돌림 (550ms, 카드 정렬 곡선)
+    gsap.to(s, { angle: s.angle + diff, duration: ms(550), ease: EASE_ALIGN, overwrite: 'auto' });
+    // 닫은 뒤 포커스할 카드도 바뀜
+    fromCard.current = next;
+    // 회전 루프에 알림
+    openRef.current = next;
+    // 코드리뷰 면이었으면 바로 앞면으로 (뒤집는 움직임 없이)
+    gsap.set(flipRef.current, { rotationY: 0 });
+    // 앞면(영상)이 보이게
+    setFlipped(false);
+    // 코드리뷰는 뒤집을 때 새로 불러옴
+    setReview(null);
+    // 첫 탭부터
+    setTab(0);
+    // 새 내용이 그려진 직후 스크롤 맨 위로 예약
+    pendingSwap.current = true;
+    // 프로젝트 바꿈 (움직임 없이 바로)
+    setOpen(next);
+  // 함수 끝
+  };
+
+  // 화살표로 넘긴 직후 (화면에 보이기 전): 스크롤 맨 위로 (움직임 없음)
+  useLayoutEffect(() => {
+    // 넘긴 게 아니면 아무것도 안 함
+    if (!pendingSwap.current || open < 0) return;
+    // 한 번만
+    pendingSwap.current = false;
+    // 내용 칸
+    const pane = paneRef.current;
+    // 스크롤 맨 위로
+    if (pane) pane.scrollTop = 0;
+    // 아래에 내용이 더 있는지 다시 확인 (scroll ↓ 안내)
+    checkMore();
+  // 열린 프로젝트가 바뀔 때마다 확인
+  }, [open]);
+
   // 열린 프로젝트 정보
   const p = open >= 0 ? DEV_PROJECTS[open] : null;
 
@@ -731,8 +797,8 @@ export default function ProjectsDeveloper() {
         {/* 원통 묶음 끝 */}
         </div>
 
-        {/* 왼쪽 아래 안내 (레퍼런스 SCROLL) */}
-        <p className="pr__hint">{'drag() · click()'}</p>
+        {/* 왼쪽 아래 안내 (상세가 열리면 사라짐) */}
+        <p className="pr__hint">{'drag() & click()'}</p>
 
         {/* 상세 모달 (열렸을 때만, 영상 크기에 맞춘 너비) */}
         {p && (
@@ -744,15 +810,27 @@ export default function ProjectsDeveloper() {
               <div className="pr__side pr__side--front" inert={flipped}>
                 {/* 위쪽 고정 바 (스크롤해도 그대로) */}
                 <div className="pr__bar">
-                  {/* 경로 글씨 (project() / 프로젝트 이름) */}
-                  <span className="pr__crumb">{`project() / ${slugOf(p.title)}`}</span>
-                  {/* 오른쪽 버튼 묶음 (code() + ×) */}
-                  <div className="pr__bar-btns">
-                    {/* 코드리뷰로 뒤집기 (코드리뷰 폴더가 있는 프로젝트만) */}
+                  {/* 왼쪽: 코드리뷰로 뒤집기 (코드리뷰 폴더가 있는 프로젝트만, 없으면 빈 칸) */}
+                  <div className="pr__bar-side">
+                    {/* code() 버튼 */}
                     {p.review && <button ref={codeBtnRef} type="button" className="pr__flip-btn" onClick={toggleFlip}>{'code()'}</button>}
+                  {/* 왼쪽 끝 */}
+                  </div>
+                  {/* 가운데: ‹ 프로젝트 이름 › (화살표로 이전·다음 프로젝트) */}
+                  <div className="pr__nav">
+                    {/* 이전 프로젝트 */}
+                    <button type="button" className="pr__arrow" onClick={() => goProject(-1)} aria-label="이전 프로젝트">‹</button>
+                    {/* 경로 글씨 (project() / 프로젝트 이름) */}
+                    <span className="pr__crumb">{`project() / ${slugOf(p.title)}`}</span>
+                    {/* 다음 프로젝트 */}
+                    <button type="button" className="pr__arrow" onClick={() => goProject(1)} aria-label="다음 프로젝트">›</button>
+                  {/* 가운데 끝 */}
+                  </div>
+                  {/* 오른쪽: 닫기 */}
+                  <div className="pr__bar-side pr__bar-side--end">
                     {/* 닫기 버튼 × */}
                     <button ref={closeRef} type="button" className="pr__close" onClick={closeDetail} aria-label="닫기">×</button>
-                  {/* 버튼 묶음 끝 */}
+                  {/* 오른쪽 끝 */}
                   </div>
                 {/* 바 끝 */}
                 </div>
@@ -776,10 +854,8 @@ export default function ProjectsDeveloper() {
                     </div>
                     {/* 영상 아래 2단 (왼쪽 소개 · 오른쪽 정보) */}
                     <div className="pr__cols">
-                      {/* 왼쪽: 번호, 제목, 설명, 스킬 */}
+                      {/* 왼쪽: 제목, 설명, 스킬 */}
                       <div className="pr__intro">
-                        {/* 번호 (// 01) */}
-                        <p className="pr__num sg">{`// ${String(open + 1).padStart(2, '0')}`}</p>
                         {/* 제목 (긴 제목은 조금 작게) */}
                         <h3 className={`pr__title sg${p.title.length > 14 ? ' is-long' : ''}`}>{p.title}</h3>
                         {/* 한 줄 설명 (있을 때만) */}
@@ -806,10 +882,10 @@ export default function ProjectsDeveloper() {
                         {(p.site || p.github) && (
                           // 링크 묶음
                           <div className="pr__links">
-                            {/* 사이트 링크 (있을 때만, 새 탭) */}
-                            {p.site && <a className="pr__link" href={p.site} target="_blank" rel="noreferrer">site ↗</a>}
-                            {/* 깃허브 링크 (있을 때만, 새 탭, 파란 바탕) */}
-                            {p.github && <a className="pr__link pr__link--main" href={p.github} target="_blank" rel="noreferrer">github ↗</a>}
+                            {/* 깃허브 링크 (있을 때만, 새 탭, 얇은 테두리) */}
+                            {p.github && <a className="pr__link" href={p.github} target="_blank" rel="noreferrer">github ↗</a>}
+                            {/* 사이트 링크 (있을 때만, 새 탭, 파란 바탕) */}
+                            {p.site && <a className="pr__link pr__link--main" href={p.site} target="_blank" rel="noreferrer">site ↗</a>}
                           {/* 링크 묶음 끝 */}
                           </div>
                         // 조건 끝
@@ -842,15 +918,27 @@ export default function ProjectsDeveloper() {
               <div className="pr__side pr__side--back" inert={!flipped}>
                 {/* 위쪽 고정 바 */}
                 <div className="pr__bar">
-                  {/* 경로 글씨 (project() / 이름 / code) */}
-                  <span className="pr__crumb">{`project() / ${slugOf(p.title)} / code`}</span>
-                  {/* 오른쪽 버튼 묶음 (video() + ×) */}
-                  <div className="pr__bar-btns">
-                    {/* 영상으로 다시 뒤집기 */}
+                  {/* 왼쪽: 영상으로 다시 뒤집기 */}
+                  <div className="pr__bar-side">
+                    {/* video() 버튼 */}
                     <button ref={videoBtnRef} type="button" className="pr__flip-btn" onClick={toggleFlip}>{'video()'}</button>
+                  {/* 왼쪽 끝 */}
+                  </div>
+                  {/* 가운데: ‹ 프로젝트 이름 › (화살표로 이전·다음 프로젝트) */}
+                  <div className="pr__nav">
+                    {/* 이전 프로젝트 */}
+                    <button type="button" className="pr__arrow" onClick={() => goProject(-1)} aria-label="이전 프로젝트">‹</button>
+                    {/* 경로 글씨 (project() / 프로젝트 이름 / code) */}
+                    <span className="pr__crumb">{`project() / ${slugOf(p.title)} / code`}</span>
+                    {/* 다음 프로젝트 */}
+                    <button type="button" className="pr__arrow" onClick={() => goProject(1)} aria-label="다음 프로젝트">›</button>
+                  {/* 가운데 끝 */}
+                  </div>
+                  {/* 오른쪽: 닫기 */}
+                  <div className="pr__bar-side pr__bar-side--end">
                     {/* 닫기 버튼 × */}
                     <button type="button" className="pr__close" onClick={closeDetail} aria-label="닫기">×</button>
-                  {/* 버튼 묶음 끝 */}
+                  {/* 오른쪽 끝 */}
                   </div>
                 {/* 바 끝 */}
                 </div>

@@ -35,8 +35,8 @@ export function useReplay(ref, threshold, onEnter, onLeave) {
         active = true;
         // 모션 시작
         enter.current?.();
-      // 완전히 화면 밖으로 나갔고 실행 중이었으면
-      } else if (active && !entry.isIntersecting) {
+      // 완전히 화면 밖으로 나갔고 실행 중이었으면 (영상 전체화면 중에는 섹션이 가려진 것뿐이라 나간 걸로 치지 않음 → 전체화면을 꺼도 등장 효과가 다시 재생되지 않음)
+      } else if (active && !entry.isIntersecting && !document.fullscreenElement) {
         // 다음에 다시 시작할 수 있게
         active = false;
         // 처음 상태로 되돌리기

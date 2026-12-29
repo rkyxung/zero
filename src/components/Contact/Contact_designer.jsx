@@ -19,8 +19,8 @@ const ROWS = [
   { label: 'Github', value: 'https://github.com/rkyxung' },
 // 줄 끝
 ];
-// 핀 최대 개수 (와이어프레임: 6개, 넘으면 가장 오래된 핀부터 사라짐)
-const MAX_PINS = 6;
+// 핀 최대 개수 (10개, 넘으면 가장 오래된 핀부터 사라짐)
+const MAX_PINS = 10;
 // 코멘트 말풍선 종류 (핀을 꽂을 때마다 셋 중 하나가 랜덤으로 뜸)
 const ACTIONS = [
   // 전화 걸기
@@ -103,7 +103,7 @@ export default function ContactDesigner({ onCopy }) {
     const box = e.currentTarget.getBoundingClientRect();
     // 클릭 위치를 섹션 기준 %로 (화면 크기가 바뀌어도 같은 자리)
     const pin = { id: nextId.current++, x: ((e.clientX - box.left) / box.width) * 100, y: ((e.clientY - box.top) / box.height) * 100, action: 0 };
-    // 핀 추가 (최대 6개만 남김)
+    // 핀 추가 (최대 10개만 남김)
     setPins((list) => {
       // 바로 전 핀의 말풍선 종류 (없으면 -1)
       const prev = list.length ? list[list.length - 1].action : -1;
