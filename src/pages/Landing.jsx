@@ -42,6 +42,24 @@ const TIMELINE = {
 
 // 모드별 랜딩이 완전히 끝나는 시간(ms)
 const END = { designer: 5700, developer: 3630 };
+// 모바일 디자이너: (0, 0)이 완성되면 줄자·격자 없이 좌표가 페이드아웃 → 랜딩째 사라지며 히어로가 그대로 드러남
+const M_DESIGNER = [
+  // 0.06초: ∞가 그려짐 (PC와 같음)
+  ['inf', 60],
+  // 1.3초: 두 원이 (0 0)으로 벌어짐 (PC와 같음)
+  ['split', 1300],
+  // 2.0초: 괄호·쉼표가 올라오며 (0, 0) 완성 (PC와 같음)
+  ['paren', 2000],
+  // 2.8초: 좌표 (0, 0) 페이드아웃 (줄자 단계 없음)
+  ['move', 2800],
+  // 3.2초: 배경이 사라지며 히어로가 드러남
+  ['land', 3200],
+// 모바일 디자이너 끝
+];
+// 모바일 디자이너: 히어로가 드러나는 시간 / 랜딩이 끝나는 시간 (ms)
+const M_LAND = 3200;
+// 랜딩 끝
+const M_END = 4000;
 // 모드별 로고가 제자리에 온 시간(ms): 이때부터 메뉴·좌표 라벨 등 나머지 요소가 페이드 인
 const LAND = { designer: 4850, developer: 2830 };
 // 모드별 퍼센트가 0 → 100까지 차는 시간(ms) (개발자는 문구가 사라지기 전에 100%가 되도록)
@@ -70,11 +88,54 @@ const X_TICKS = makeTicks(1880);
 // 왼쪽 눈금 (y 40 ~ 1040)
 const Y_TICKS = makeTicks(1040);
 
+// PC 눈금·선 그리기 값 (1920 × 1080 기준 vw/vh 위치, 순서대로 TICK_GAP초씩 늦게)
+const pcGrid = () => ({
+  // 위쪽 눈금
+  x: X_TICKS.map((t) => ({ ...t, style: { left: `${t.pos / 19.2}vw`, top: `${(t.long ? 16.5 : 22.5) / 10.8}vh`, '--d': `${t.n * TICK_GAP}s` } })),
+  // 왼쪽 눈금
+  y: Y_TICKS.map((t) => ({ ...t, style: { top: `${t.pos / 10.8}vh`, left: `${(t.long ? 16 : 22) / 19.2}vw`, '--d': `${t.n * TICK_GAP}s` } })),
+  // 세로선 위치
+  v: (t) => ({ left: `${t.pos / 19.2}vw`, '--d': `${t.n * TICK_GAP}s` }),
+  // 가로선 위치
+  h: (t) => ({ top: `${t.pos / 10.8}vh`, '--d': `${t.n * TICK_GAP}s` }),
+// PC 끝
+});
+
+// 모바일 눈금·선 그리기 값 (모바일 히어로 줄자와 같은 자리: 원점 20, 짧은 눈금 15px · 긴 눈금 30px마다, 390 기준 배율)
+const mobileGrid = () => {
+  // 화면 너비·높이
+  const W = window.innerWidth, H = window.innerHeight;
+  // 390 기준 배율 (모바일 mvw와 같게 1.15배까지)
+  const k = Math.min(W / 390, 1.15);
+  // 눈금 목록 만들기 (원점 20부터 끝까지 15px마다, 짝수 번째가 긴 눈금)
+  const make = (end) => Array.from({ length: Math.floor((end - 20 * k) / (15 * k)) + 1 }, (_, n) => ({ n, pos: (20 + n * 15) * k, long: n % 2 === 0 }));
+  // 늦게 그려지는 시간 (위치에 비례, 화면 높이 끝까지 0.75초 = PC 가장 긴 줄자와 같은 시간)
+  const d = (pos) => `${(pos / H) * 0.75}s`;
+  // 값 반환
+  return {
+    // 위쪽 눈금 (긴 눈금은 줄자 기준선 18.5에서 위로 10, 짧은 눈금 5)
+    x: make(W).map((t) => ({ ...t, style: { left: `${t.pos}px`, top: `${(t.long ? 8.5 : 13.5) * k}px`, '--d': d(t.pos) } })),
+    // 왼쪽 눈금
+    y: make(H).map((t) => ({ ...t, style: { top: `${t.pos}px`, left: `${(t.long ? 8.5 : 13.5) * k}px`, '--d': d(t.pos) } })),
+    // 세로선 위치
+    v: (t) => ({ left: `${t.pos}px`, '--d': d(t.pos) }),
+    // 가로선 위치
+    h: (t) => ({ top: `${t.pos}px`, '--d': d(t.pos) }),
+    // 개발자: 원 두 개가 앉을 점 두 개의 가운데 (모바일 점 격자 x 20 + 30n, y 20 + 30n 중 화면 가운데에 가장 가까운 곳)
+    spot: { '--mx': `${(35 + 30 * Math.round((W / 2 / k - 35) / 30)) * k}px`, '--my': `${(20 + 30 * Math.round((H / 2 / k - 20) / 30)) * k}px` },
+  // 반환 끝
+  };
+// 모바일 끝
+};
+
 // 랜딩 컴포넌트
 // mode: 'designer' 또는 'developer' (히어로 시작 모드와 같아야 함)
 // onLand: 로고가 제자리에 왔을 때 실행할 함수 (나머지 요소 페이드 인 시작)
 // onFinish: 랜딩이 끝나거나 클릭으로 건너뛰었을 때 실행할 함수
-export default function Landing({ mode, onLand, onFinish }) {
+// mobile: 모바일 화면이면 true (모든 단계·모션은 PC 그대로, 크기·눈금 위치만 모바일 격자에 맞춤)
+export default function Landing({ mode, onLand, onFinish, mobile = false }) {
+  // 눈금·선 그리기 값 (처음 한 번 계산)
+  const [grid] = useState(() => (mobile ? mobileGrid() : pcGrid()));
   // 지금 단계, 처음은 'start'
   const [phase, setPhase] = useState('start');
   // 퍼센트 글자 DOM (매 프레임 글자만 바꿈, 다시 그리기 없이)
@@ -165,7 +226,7 @@ export default function Landing({ mode, onLand, onFinish }) {
       // 0의 잉크 가운데 y (글자 칸 위 + 위쪽 높이 = 기준선)
       const ay = a.top + ascent + inkCY;
       // 원 두 개 가운데 사이 거리 (landing.scss의 --ring-dx 66px × 2)
-      const ringGap = (window.innerWidth * 132) / 1920;
+      const ringGap = mobile ? (Math.min(window.innerWidth / 390, 1.15) * 77) : (window.innerWidth * 132) / 1920; // 모바일은 390 기준 77px (PC 132px을 모바일 원 크기 비율로)
       // 배율: 두 0 사이 거리가 원 사이 거리와 같아지도록
       const k = ringGap / (cx - ax);
       // 키운 뒤 두 0 가운데가 화면 가운데(원 자리)에 오도록
@@ -208,22 +269,24 @@ export default function Landing({ mode, onLand, onFinish }) {
     // paren 단계 끝
     }
     // move 단계: 제자리·제크기로 (0.9초, landing.scss transition)
-    if (phase === 'move') el.style.transform = 'none';
+    if (phase === 'move' && !mobile) el.style.transform = 'none'; // 모바일은 로고로 날아가지 않고 가운데에 머문 채 랜딩째 사라짐
   // 단계가 바뀔 때마다
-  }, [phase]);
+  }, [phase, mobile]);
 
   // 화면에 처음 나타날 때 타이머들을 시작
   useEffect(() => {
     // 단계마다 정해진 시간 뒤에 phase를 바꾸는 타이머 만들기
-    const timers = TIMELINE[mode].map(([name, ms]) => setTimeout(() => setPhase(name), ms));
+    // 모바일 디자이너인지 (전용 타임라인)
+    const md = mobile && mode === 'designer';
+    const timers = (md ? M_DESIGNER : TIMELINE[mode]).map(([name, ms]) => setTimeout(() => setPhase(name), ms));
     // 로고가 제자리에 온 순간 알리는 타이머 추가
-    timers.push(setTimeout(onLand, LAND[mode]));
+    timers.push(setTimeout(onLand, md ? M_LAND : LAND[mode]));
     // 마지막에 랜딩을 끝내는 타이머 추가
-    timers.push(setTimeout(onFinish, END[mode]));
+    timers.push(setTimeout(onFinish, md ? M_END : END[mode]));
     // 컴포넌트가 사라질 때 남은 타이머 모두 취소
     return () => timers.forEach(clearTimeout);
   // mode·onLand·onFinish가 바뀔 때만 다시 실행
-  }, [mode, onLand, onFinish]);
+  }, [mode, onLand, onFinish, mobile]);
 
   // 퍼센트 0 → 100 (처음엔 빠르게, 끝에서 천천히 차오름)
   useEffect(() => {
@@ -258,7 +321,7 @@ export default function Landing({ mode, onLand, onFinish }) {
   // 화면에 그릴 내용 반환
   return (
     // 랜딩 전체: 모드·단계 클래스가 붙고, 클릭하면 바로 끝냄 (장식용이라 스크린리더에서 숨김)
-    <div ref={rootRef} className={`landing landing--${mode} is-${phase}`} onClick={onFinish} aria-hidden="true">
+    <div ref={rootRef} className={`landing landing--${mode}${mobile ? ' landing--m' : ''} is-${phase}`} style={grid.spot} onClick={onFinish} aria-hidden="true">
       {/* 배경 (히어로를 가리다가 사라짐) */}
       <div className="landing__bg">
         {/* 개발자용 점 그리드 (가운데에서 퍼짐, 디자이너에서는 숨김) */}
@@ -273,27 +336,27 @@ export default function Landing({ mode, onLand, onFinish }) {
           {/* 눈금 + 모눈 그리드 (줄자가 다 그어지면 원점에서부터 눈금이 하나씩 생기고, 긴 눈금마다 그리드 선이 뻗음) */}
           <div className="landing__grid">
             {/* 위쪽 눈금 (왼쪽 → 오른쪽) */}
-            {X_TICKS.map((t) => (
+            {grid.x.map((t) => (
               // 눈금 하나 (긴 눈금은 위쪽 16.5px부터 24px, 짧은 눈금은 기준선 쪽 18px)
-              <span key={`tx${t.n}`} className={`landing__tick landing__tick--x ${t.long ? 'is-long' : 'is-short'}`} style={{ left: `${t.pos / 19.2}vw`, top: `${(t.long ? 16.5 : 22.5) / 10.8}vh`, '--d': `${t.n * TICK_GAP}s` }} />
+              <span key={`tx${t.n}`} className={`landing__tick landing__tick--x ${t.long ? 'is-long' : 'is-short'}`} style={t.style} />
             // 반복 끝
             ))}
             {/* 왼쪽 눈금 (위 → 아래) */}
-            {Y_TICKS.map((t) => (
+            {grid.y.map((t) => (
               // 눈금 하나 (긴 눈금은 왼쪽 16px부터 24px, 짧은 눈금은 기준선 쪽 18px)
-              <span key={`ty${t.n}`} className={`landing__tick landing__tick--y ${t.long ? 'is-long' : 'is-short'}`} style={{ top: `${t.pos / 10.8}vh`, left: `${(t.long ? 16 : 22) / 19.2}vw`, '--d': `${t.n * TICK_GAP}s` }} />
+              <span key={`ty${t.n}`} className={`landing__tick landing__tick--y ${t.long ? 'is-long' : 'is-short'}`} style={t.style} />
             // 반복 끝
             ))}
             {/* 세로선 (위쪽 긴 눈금마다 하나, 아래로 자람) */}
-            {X_TICKS.filter((t) => t.long).map((t) => (
+            {grid.x.filter((t) => t.long).map((t) => (
               // 선 하나
-              <span key={`lv${t.n}`} className="landing__line landing__line--v" style={{ left: `${t.pos / 19.2}vw`, '--d': `${t.n * TICK_GAP}s` }} />
+              <span key={`lv${t.n}`} className="landing__line landing__line--v" style={grid.v(t)} />
             // 반복 끝
             ))}
             {/* 가로선 (왼쪽 긴 눈금마다 하나, 오른쪽으로 자람) */}
-            {Y_TICKS.filter((t) => t.long).map((t) => (
+            {grid.y.filter((t) => t.long).map((t) => (
               // 선 하나
-              <span key={`lh${t.n}`} className="landing__line landing__line--h" style={{ top: `${t.pos / 10.8}vh`, '--d': `${t.n * TICK_GAP}s` }} />
+              <span key={`lh${t.n}`} className="landing__line landing__line--h" style={grid.h(t)} />
             // 반복 끝
             ))}
           {/* 묶음 끝 */}
@@ -318,7 +381,7 @@ export default function Landing({ mode, onLand, onFinish }) {
         // 글자 묶음
         <>
           {/* 왼쪽 아래: 프레임 크기 */}
-          <p className="landing__meta landing__meta--bl">frame 1920 × 1080</p>
+          <p className="landing__meta landing__meta--bl">{mobile ? `frame 390 × ${Math.round((window.innerHeight * 390) / window.innerWidth)}` : 'frame 1920 × 1080'}</p>
         {/* 글자 묶음 끝 */}
         </>
       // 조건 끝

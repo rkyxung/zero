@@ -17,8 +17,8 @@ const randomChar = () => POOL[Math.floor(Math.random() * POOL.length)];
 
 // 영어 문단이 화면에 40% 보이면 줄마다 오른쪽 끝에서 시작해 왼쪽으로 늘어나며 드러나는 글 (참고: tucciostudio.com)
 // 아직 안 드러난 글자는 투명하게 자리만 차지해서, 글자가 드러나도 줄 위치가 흔들리지 않음
-// lines: 줄마다 나눈 문장 배열 / className: 문단 스타일 클래스
-export default function ScrambleText({ lines, className }) {
+// lines: 줄마다 나눈 문장 배열 / className: 문단 스타일 클래스 / ltr: true면 왼쪽에서 오른쪽으로, 위 줄부터 아래로 드러남 (모바일)
+export default function ScrambleText({ lines, className, ltr = false }) {
   // 문단 DOM (화면에 보이는지 감시용)
   const ref = useRef(null);
   // 지금까지 드러난 글자 수 (처음에는 0, 애니메이션 줄이기면 처음부터 전부)
@@ -87,12 +87,18 @@ export default function ScrambleText({ lines, className }) {
         return (
           // 줄 하나 (스크린리더는 위 aria-label로 읽으니 숨김)
           <span key={i} className="scramble__line" aria-hidden="true">
+            {/* 모바일: 왼쪽부터 드러난 글자 */}
+            {ltr && line.slice(0, done)}
+            {/* 모바일: 드러난 글자 바로 오른쪽의 파란 무작위 글자 */}
+            {ltr && noise > 0 && <span className="scramble__noise">{line.slice(done, done + noise).replace(/\S/g, randomChar)}</span>}
+            {/* 모바일: 아직 안 드러난 오른쪽 글자 (투명하게 자리만 차지) */}
+            {ltr && <span className="scramble__rest">{line.slice(done + noise)}</span>}
             {/* 아직 안 드러난 왼쪽 글자 (투명하게 자리만 차지) */}
-            <span className="scramble__rest">{line.slice(0, hidden)}</span>
+            {!ltr && <span className="scramble__rest">{line.slice(0, hidden)}</span>}
             {/* 드러난 글자 바로 왼쪽의 파란 무작위 글자 (공백은 공백 그대로) */}
-            {noise > 0 && <span className="scramble__noise">{line.slice(hidden, hidden + noise).replace(/\S/g, randomChar)}</span>}
+            {!ltr && noise > 0 && <span className="scramble__noise">{line.slice(hidden, hidden + noise).replace(/\S/g, randomChar)}</span>}
             {/* 오른쪽 끝부터 드러난 글자 */}
-            {line.slice(line.length - done)}
+            {!ltr && line.slice(line.length - done)}
           {/* 줄 끝 */}
           </span>
         // 반환 끝

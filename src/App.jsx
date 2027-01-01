@@ -18,6 +18,10 @@ import TopButton from './components/TopButton.jsx';
 import Footer from './components/footer.jsx';
 // 한 화면씩 천천히 넘어가는 스크롤 스냅 (GSAP)
 import { useSectionSnap } from './lib/sectionSnap.js';
+// 화면이 모바일 크기(768px 이하)인지 알려주는 훅
+import { useIsMobile } from './lib/useIsMobile.js';
+// 모바일 전용 화면 (와이어프레임 390 기준)
+import MobileApp from './mobile/MobileApp.jsx';
 
 // 시작 모드를 50% 확률로 고르는 함수 (와이어프레임의 random 옵션)
 const pickStartMode = () => (Math.random() < 0.5 ? 'designer' : 'developer');
@@ -27,8 +31,17 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 // 작업용: true면 랜딩을 건너뜀 (다시 켜려면 false로)
 const SKIP_LANDING = false;
 
-// 앱 전체 컴포넌트
+// 앱 전체 컴포넌트: 모바일이면 모바일 화면, 아니면 데스크톱 화면
 export default function App() {
+  // 지금 모바일 크기인지
+  const mobile = useIsMobile();
+  // 모바일이면 모바일 화면, 아니면 데스크톱 화면
+  return mobile ? <MobileApp /> : <DesktopApp />;
+// 컴포넌트 끝
+}
+
+// 데스크톱 화면 컴포넌트
+function DesktopApp() {
   // 페이지 전체 모드: 처음에는 무작위, 히어로를 클릭하면 뒤집힘 (프로필·연락처도 같이 바뀜)
   const [mode, setMode] = useState(pickStartMode);
   // 랜딩 모드: 처음 정한 모드로 고정 (랜딩 도중 바뀌지 않게)

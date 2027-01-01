@@ -1,0 +1,747 @@
+@use 'sass:math'; // 나눗셈 함수 (math.div)
+@use 'tokens' as *; // 공통 색 ($blue, $paper, $ink 등)
+
+// =====================================================
+// 모바일 (가로 768px 이하) — src/mobile/*
+// 와이어프레임 390 × H 기준, 가로 크기는 mvw()로 화면 너비에 맞춰 늘고 줄어듦
+// =====================================================
+
+@function mvw($px) { // 와이어프레임 390 기준 px → 화면 너비 비율 (큰 화면에서는 1.15배까지만)
+  @if $px < 0 { @return max(#{math.div($px, 390) * 100}vw, #{$px * 1.15}px); } // 음수는 max (절댓값이 커지지 않게)
+  @return min(#{math.div($px, 390) * 100}vw, #{$px * 1.15}px); // 390px 화면에서 와이어프레임과 같은 크기
+} // mvw 함수 끝
+
+@function lh($a, $b) { // 화면 높이 664px일 때 $a, 844px 이상일 때 $b, 그 사이는 비율대로 (와이어프레임 L 함수)
+  $lo: math.min($a, $b); // 작은 값
+  $hi: math.max($a, $b); // 큰 값
+  @return clamp(mvw($lo), calc(#{mvw($a)} + (100dvh - 664px) * #{math.div($b - $a, 180)}), mvw($hi)); // 범위 안에서 높이 비율
+} // lh 함수 끝
+
+$m-ink: #111111; // 디자이너 글자색
+$m-line: #393939; // 줄자 긴 눈금
+$m-short: #616161; // 줄자 짧은 눈금
+$m-panel: #212224; // 개발자 패널 배경
+$m-kr: 'Noto Sans KR', sans-serif; // 한글 글꼴
+
+// ---------- 전체 틀 ----------
+.m { // 모바일 전체
+  position: fixed; // 화면에 고정 (스크롤은 안쪽 영역에서)
+  inset: 0; // 화면을 꽉 채움
+  overflow: hidden; // 밖으로 나가는 것 숨김
+  -webkit-tap-highlight-color: transparent; // 탭할 때 회색 번쩍임 없앰
+  -webkit-text-size-adjust: 100%; // 가로로 돌려도 글자 크기 그대로
+
+} // 전체 끝
+
+:where(.m) *, :where(.m) *::before, :where(.m) *::after { box-sizing: border-box; } // 크기에 테두리·여백 포함 (우선순위 0 → 아래 클래스가 항상 이김)
+:where(.m) :where(p, h1, h2, h3) { margin: 0; } // 기본 여백 제거
+:where(.m) button { font: inherit; color: inherit; cursor: pointer; } // 버튼 글꼴·색은 부모 따라감
+:where(.m) a { color: inherit; } // 링크 색은 부모 따라감
+:where(.m) img { display: block; } // 이미지 아래 틈 없앰
+
+.m--designer { // 디자이너 모드
+  background: $paper; // 밝은 회색 배경
+  color: $m-ink; // 검은 글자
+  font-family: var(--font-designer); // SUIT
+} // 디자이너 끝
+
+.m--developer { // 개발자 모드
+  background: $ink; // 어두운 배경
+  color: $paper; // 밝은 글자
+  font-family: var(--font-developer); // JetBrains Mono
+} // 개발자 끝
+
+.m-kr { font-family: $m-kr; } // 한글 글꼴로 바꾸는 클래스
+
+.m-scroll { // 세로 스크롤 영역
+  position: absolute; // 전체 기준
+  inset: 0; // 꽉 채움
+  overflow-x: hidden; // 가로 스크롤 없음
+  overflow-y: auto; // 세로 스크롤
+  scroll-snap-type: y mandatory; // 한 화면씩 딱 멈춤
+  overscroll-behavior: contain; // 끝에서 브라우저 새로고침 당김 막음
+  scrollbar-width: none; // 스크롤바 숨김 (파이어폭스)
+  &::-webkit-scrollbar { display: none; } // 스크롤바 숨김 (크롬·사파리)
+  > section { scroll-snap-align: start; } // 섹션은 맨 위에 맞춰 멈춤
+  > footer { scroll-snap-align: start; } // 푸터도 한 화면으로 맨 위에 맞춰 멈춤
+} // 스크롤 영역 끝
+
+.m-sec { // 한 화면 섹션
+  position: relative; // 안쪽 요소 기준
+  height: 100%; // 화면 높이 그대로
+  overflow: hidden; // 밖으로 나가는 것 숨김
+} // 섹션 끝
+
+.m-snap { // 옆으로 넘기는 목록
+  display: flex; // 가로로 나열
+  overflow-x: auto; // 가로 스크롤
+  overflow-y: hidden; // 세로 스크롤 없음
+  scroll-snap-type: x mandatory; // 한 칸씩 딱 멈춤
+  scrollbar-width: none; // 스크롤바 숨김
+  -webkit-overflow-scrolling: touch; // 부드러운 손가락 스크롤 (iOS)
+  &::-webkit-scrollbar { display: none; } // 스크롤바 숨김
+  > * { flex: none; scroll-snap-align: start; } // 칸은 줄지 않고 왼쪽에 맞춰 멈춤
+} // 가로 목록 끝
+
+// ---------- 격자·줄자 (디자이너) ----------
+.m-grid { // 30px 격자 배경
+  position: absolute; // 섹션 기준
+  inset: 0; // 꽉 채움
+  background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.06) 1px, transparent 1px), linear-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 1px); // 세로선 + 가로선
+  background-size: mvw(30) mvw(30); // 30px 칸
+  background-position: mvw(20) mvw(20); // 줄자 안쪽에서 시작
+} // 격자 끝
+
+.m-grid--ct { // 연락처 격자 (세로선은 히어로와 같은 자리, 가로선은 아래 줄자에서 위로)
+  background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.06) 1px, transparent 1px), linear-gradient(transparent calc(100% - 1px), rgba(0, 0, 0, 0.06) calc(100% - 1px)); // 세로선 (칸 왼쪽) + 가로선 (칸 아래쪽)
+  background-position: mvw(20) 0, left 0 bottom mvw(20); // 세로선은 히어로처럼 x 20부터 30px마다, 가로선은 아래 20에서 위로 30px마다
+} // 연락처 격자 끝
+
+.m-ruler { // 줄자 공통
+  position: absolute; // 섹션 기준
+  z-index: 1; // 격자 위
+} // 줄자 공통 끝
+
+.m-ruler--t { // 위쪽 줄자
+  left: 0; right: 0; top: 0; // 위쪽 가로로 꽉
+  height: mvw(20); // 두께 20px
+  border-bottom: 1.5px solid $m-line; // 기준선
+  background: repeating-linear-gradient(90deg, $m-line 0 1px, transparent 1px mvw(30)) mvw(20) 100% / 100% mvw(10) no-repeat, repeating-linear-gradient(90deg, $m-short 0 1px, transparent 1px mvw(15)) mvw(20) 100% / 100% mvw(5) no-repeat; // 긴 눈금 30px마다 + 짧은 눈금 15px마다
+} // 위쪽 끝
+
+.m-ruler--l { // 왼쪽 줄자
+  top: 0; bottom: 0; left: 0; // 왼쪽 세로로 꽉
+  width: mvw(20); // 두께 20px
+  border-right: 1.5px solid $m-line; // 기준선
+  background: repeating-linear-gradient(180deg, $m-line 0 1px, transparent 1px mvw(30)) 100% mvw(20) / mvw(10) 100% no-repeat, repeating-linear-gradient(180deg, $m-short 0 1px, transparent 1px mvw(15)) 100% mvw(20) / mvw(5) 100% no-repeat; // 긴 눈금 + 짧은 눈금
+} // 왼쪽 끝
+
+.m-ruler--r { // 오른쪽 줄자 (연락처)
+  top: 0; bottom: 0; right: 0; // 오른쪽 세로로 꽉
+  width: mvw(20); // 두께 20px
+  border-left: 1.5px solid $m-line; // 기준선
+  background: repeating-linear-gradient(0deg, $m-line 0 1px, transparent 1px mvw(30)) left 0 bottom mvw(20) / mvw(10) 100% no-repeat, repeating-linear-gradient(0deg, $m-short 0 1px, transparent 1px mvw(15)) left 0 bottom mvw(20) / mvw(5) 100% no-repeat; // 원점(아래 20)에서 위로 긴 눈금 30px · 짧은 눈금 15px마다 (기준선 쪽에 붙음)
+} // 오른쪽 끝
+
+.m-ruler--b { // 아래 줄자 (연락처)
+  left: 0; right: 0; bottom: 0; // 아래 가로로 꽉
+  height: mvw(20); // 두께 20px
+  border-top: 1.5px solid $m-line; // 기준선
+  background: repeating-linear-gradient(90deg, $m-line 0 1px, transparent 1px mvw(30)) mvw(20) 0 / 100% mvw(10) no-repeat, repeating-linear-gradient(90deg, $m-short 0 1px, transparent 1px mvw(15)) mvw(20) 0 / 100% mvw(5) no-repeat; // 히어로 위 줄자와 같은 자리 (x 20부터 긴 눈금 30px · 짧은 눈금 15px마다, 기준선 쪽에 붙음)
+} // 아래 끝
+
+.m-dots { // 개발자 점 격자 배경
+  position: absolute; // 섹션 기준
+  inset: 0; // 꽉 채움
+  background-image: radial-gradient(rgba(217, 217, 217, 0.16) 1.2px, transparent 1.4px); // 작은 점
+  background-size: mvw(30) mvw(30); // 30px 간격
+  background-position: mvw(5) mvw(5); // 시작 위치
+} // 점 격자 끝
+
+// ---------- 상단 (좌표 + 메뉴) ----------
+.m-head { // 상단 고정 영역
+  position: sticky; // 스크롤해도 위에 붙음
+  top: 0; // 맨 위
+  height: 0; // 자리 차지 안 함
+  z-index: 40; // 모든 것 위
+} // 상단 끝
+
+.m-head__coord { // 왼쪽 위 좌표
+  position: absolute; // 상단 기준
+  left: mvw(25); // 왼쪽 50
+  top: mvw(25); // 위 35
+  font-size: mvw(18); // 13px
+  line-height: mvw(15); // 줄 높이 15
+  padding: 0; // 버튼 기본 여백 없음
+  border: none; // 버튼 테두리 없음
+  background: none; // 버튼 배경 없음
+  transition: opacity 0.6s ease; // 랜딩이 사라질 때 메뉴 버튼과 같이 페이드인
+  white-space: nowrap; // 줄바꿈 없음
+  &.is-hidden { opacity: 0; pointer-events: none; } // 랜딩 중 숨김 (못 누름, 랜딩이 사라질 때 같이 페이드인)
+} // 좌표 끝
+
+.m-hero__coord { pointer-events: none; } // 히어로 안 좌표 (누르면 히어로 탭으로 통과)
+.m .m-hs .m-hl--designer .m-hero__coord { font-family: var(--font-designer); font-weight: 700; color: #000; } // 디자이너 화면 좌표
+.m .m-hs .m-hl--developer .m-hero__coord { font-family: var(--font-developer); font-weight: 400; color: $paper; } // 개발자 화면 좌표
+.m--designer .m-head__coord { font-family: var(--font-designer); font-weight: 700; color: #000; } // 디자이너 좌표 (PC nav-coord--designer와 같음)
+.m--developer .m-head__coord { font-family: var(--font-developer); color: $paper; } // 개발자 좌표 (PC nav-coord--developer와 같음)
+.m-head__paren, .m .landing--m .nav-coord__paren { display: inline-block; margin: 0 mvw(0.64); font-size: mvw(20.6); transform: translateY(mvw(0.96)); } // 디자이너 괄호 (PC 괄호 32 : 숫자 28 비율)
+
+.m-head__btn { // 오른쪽 위 메뉴 버튼
+  position: absolute; // 상단 기준
+  right: mvw(19.5); // 오른쪽 10
+  top: mvw(20); // 위 20
+  width: mvw(30); // 45px
+  height: mvw(30); // 45px
+  padding: 0; // 여백 없음
+  border: none; // 테두리 없음
+  background: $blue; // 파란 네모
+  display: flex; // 아이콘 가운데
+  align-items: center; // 세로 가운데
+  justify-content: center; // 가로 가운데
+  svg { width: mvw(15); height: auto; } // 아이콘 크기
+  path { stroke: #FFFFFF; stroke-width: 1.6; fill: none; } // 흰 선
+  transition: opacity 0.6s ease, visibility 0.6s; // 랜딩이 내려앉을 때 PC 메뉴처럼 페이드 인
+  &.is-hidden { opacity: 0; visibility: hidden; } // 랜딩 중 숨김
+} // 메뉴 버튼 끝
+
+.m-menu { // 메뉴 목록
+  position: absolute; // 상단 기준
+  right: mvw(10); // 오른쪽 10
+  top: mvw(80); // 위 80
+  width: mvw(240); // 너비 240
+  overflow: hidden; // 둥근 모서리 밖 숨김
+  clip-path: inset(0 0 100% 0); // 닫힘: 위로 접힘 (PC 패널과 같음)
+  opacity: 0; // 닫힘: 투명
+  pointer-events: none; // 닫힘: 못 누름
+  transition: clip-path 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s; // 펼침·접힘 속도 (PC와 같음)
+  &.is-open { clip-path: inset(-5%); opacity: 1; pointer-events: auto; } // 열림
+} // 메뉴 끝
+
+.m-menu__top, .m-menu__item { // 메뉴 줄 공통
+  display: flex; // 가로 배치
+  align-items: center; // 세로 가운데
+  justify-content: space-between; // 양끝
+  height: mvw(45); // 줄 높이 45
+  padding: 0 mvw(15); // 좌우 15
+  text-decoration: none; // 밑줄 없음
+} // 줄 공통 끝
+
+.m-menu__top { padding-right: mvw(12); } // 맨 위 줄은 오른쪽 12
+
+.m-menu__toggle { // 모드 토글 (PC nav__toggle 58 × 32를 44 너비로 줄인 크기, 모션 그대로)
+  position: relative; // 동그라미 기준
+  flex-shrink: 0; // 줄어들지 않음
+  width: mvw(44); // 44px
+  height: mvw(24.3); // PC 32 × 0.76
+  padding: 0; // 여백 없음
+  border: none; // 테두리 없음
+  border-radius: mvw(12.15); // 알약 모양
+  background: $blue; // 디자이너: 파란 알약
+  box-shadow: inset 0 0 0 mvw(1.5) $blue; // 파란 테두리 (누르면 안쪽이 비어도 선은 남음)
+  transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s; // 색 바뀜
+} // 토글 끝
+
+.m-menu__knob { // 토글 동그라미
+  position: absolute; // 토글 기준
+  top: 50%; // 세로 가운데
+  left: mvw(2.3); // 왼쪽 끝
+  width: mvw(19.7); // PC 26 × 0.76
+  height: mvw(19.7); // 원
+  border: mvw(1.5) solid $blue; // 파란 테두리
+  border-radius: 50%; // 원
+  background: $white; // 흰 손잡이
+  transform: translateY(-50%); // 세로 가운데
+  transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s; // 미끄러짐
+} // 동그라미 끝
+
+.m-menu__toggle.is-flip { background: rgba($paper, 0.1); } // 누른 직후 (디자이너 → 개발자): 알약 비움
+.m-menu__toggle.is-flip .m-menu__knob { left: calc(100% - #{mvw(22)}); background: $blue; animation: m-knob-stretch 0.35s cubic-bezier(0.22, 1, 0.36, 1); } // 손잡이가 오른쪽으로 늘어나며 이동
+@keyframes m-knob-stretch { 0%, 100% { width: mvw(19.7); } 45% { width: mvw(24.3); } } // 끈적하게 끌려가는 느낌 (PC와 같음)
+
+.m--developer .m-menu__toggle { background: rgba($paper, 0.1); box-shadow: inset 0 0 0 mvw(1.5) transparent; } // 개발자: 어두운 알약
+.m--developer .m-menu__knob { left: calc(100% - #{mvw(22)}); background: $blue; } // 개발자: 오른쪽 파란 원
+.m--developer .m-menu__toggle.is-flip { background: $blue; } // 누른 직후 (개발자 → 디자이너): 파란 알약
+.m--developer .m-menu__toggle.is-flip .m-menu__knob { left: mvw(2.3); background: $white; } // 손잡이 왼쪽 흰색으로
+
+.m-menu--designer { // 디자이너 메뉴
+  background: $paper; // 밝은 배경
+  border: 1px solid $blue; // 파란 테두리
+  font-family: var(--font-designer); // SUIT
+  font-size: mvw(14); // 14px
+  .m-menu__top { color: $blue; } // 제목 파랑
+  .m-menu__item { border-top: 1px solid $blue; color: $m-ink; } // 줄마다 위 파란 선
+  .m-menu__item.is-on { background: $blue; color: #FFFFFF; } // 지금 섹션 파랑
+} // 디자이너 메뉴 끝
+
+.m-menu--developer { // 개발자 메뉴
+  background: $m-panel; // 어두운 패널
+  border: 1px solid rgba($paper, 0.12); // 옅은 테두리
+  border-radius: 4px; // 살짝 둥글게
+  font-family: var(--font-developer); // 고정폭
+  font-size: mvw(13); // 13px
+  .m-menu__top { color: rgba($paper, 0.6); } // 흐린 글자
+  .m-menu__top > span { flex: 1; } // 제목이 남는 자리 차지
+  .m-menu__top b { font-weight: 400; color: $paper; } // section 글자 밝게
+  .m-menu__item { border-top: 1px solid rgba($paper, 0.08); color: rgba($paper, 0.6); } // 줄마다 옅은 선
+  .m-menu__item.is-on { background: #222E66; color: #FFFFFF; } // 지금 섹션 남색
+  .m-menu__coord { font-size: mvw(11); color: rgba($paper, 0.35); } // 오른쪽 좌표
+  .m-menu__item.is-on .m-menu__coord { color: #6F88FF; } // 지금 섹션 좌표 연파랑
+} // 개발자 메뉴 끝
+
+// ---------- 랜딩 (PC pages/Landing.jsx 그대로, 크기만 모바일: 원 96 → 56 = 0.583배) ----------
+.m .landing--m { // 모바일 랜딩 크기
+  --ring-w: #{mvw(56)}; // 원 너비
+  --ring-h: #{mvw(56)}; // 원 높이
+  --ring-bw: #{mvw(6.4)}; // 원 선 두께
+  --ring-dx: #{mvw(25)}; // 두 원 사이 절반
+  --punct-y: #{mvw(14)}; // 괄호·쉼표 떠오르는 거리
+} // 크기 끝
+
+.m .landing--m.is-split, .m .landing--m.is-paren, .m .landing--m.is-axes, .m .landing--m.is-move, .m .landing--m.is-land { // 원이 벌어지며 진짜 (0, 0) 글자의 "0" 크기·두께로 줄어듦 (JS가 잰 --zero-w/h/bw)
+  --ring-w: var(--zero-w, #{mvw(38.5)}); // "0" 글자 너비
+  --ring-h: var(--zero-h, #{mvw(53.7)}); // "0" 글자 높이
+  --ring-bw: var(--zero-bw, #{mvw(6.4)}); // "0" 글자 획 두께
+  --ring-dx: #{mvw(38.5)}; // 두 "0" 사이 절반
+} // "0" 맞춤 끝
+
+.m .landing--m.is-shrink, .m .landing--m.is-spread, .m .landing--m.is-out, .m .landing--m.is-reveal { // 개발자: 원이 점 격자의 점 두 개로 줄어듦
+  --ring-w: 2.4px; // 점 지름 (모바일 점 격자와 같음)
+  --ring-h: 2.4px; // 점 지름
+  --ring-bw: 1.2px; // 꽉 찬 점
+  --ring-dx: #{mvw(15)}; // 점 간격 30의 절반
+  --ink: rgba(217, 217, 217, 0.16); // 점 색 (모바일 점 격자와 같음)
+} // 점 끝
+
+.m .landing--m.landing--developer.is-shrink .landing__mark, .m .landing--m.landing--developer.is-spread .landing__mark, .m .landing--m.landing--developer.is-out .landing__mark, .m .landing--m.landing--developer.is-reveal .landing__mark { left: var(--mx); top: var(--my); } // 화면 가운데 가까운 점 두 개 사이로 이동
+
+.m .landing--m .landing__dots { background-image: radial-gradient(rgba(217, 217, 217, 0.16) 1.2px, transparent 1.4px); background-size: mvw(30) mvw(30); background-position: mvw(5) mvw(5); } // 퍼지는 점 격자 (모바일 히어로와 같은 자리)
+
+.m .landing--m .landing__punct { font-size: mvw(74.7); } // 괄호·쉼표 크기
+.m .landing--m .landing__punct--open { left: mvw(-75.8); top: mvw(-3.5); } // 여는 괄호
+.m .landing--m .landing__punct--comma { left: mvw(-8.75); top: mvw(13.4); } // 쉼표
+.m .landing--m .landing__punct--close { left: mvw(75.8); top: mvw(-3.5); } // 닫는 괄호
+
+.m .landing--m.landing--designer .landing__axes { display: none; } // 모바일 디자이너: 줄자·격자가 그어지는 단계 없음
+.m .landing--m.landing--designer.is-move .landing__label.nav-coord, .m .landing--m.landing--designer.is-land .landing__label.nav-coord { opacity: 0; transition: opacity 0.4s ease; } // (0, 0) 좌표 페이드아웃
+.m .landing--m.landing--designer.is-land { opacity: 0; transition: opacity 0.8s ease; } // 디자이너: 로고로 날아가지 않고 (0, 0)째 랜딩 전체가 페이드아웃 → 아래 히어로가 페이드인
+.m .landing--m.landing--designer.is-move, .m .landing--m.landing--designer.is-land { --ink: #000; } // 날아가지 않으니 글자색도 그대로
+
+.m .landing--m .landing__label.nav-coord { left: mvw(25); top: mvw(25); font-size: mvw(18); line-height: mvw(15); } // (0, 0)이 내려앉는 자리 = 모바일 좌표 로고와 같은 위치·크기
+
+.m .landing--m .landing__axis--x { top: mvw(18.5); height: mvw(1.5); } // 위쪽 줄자 기준선 (모바일 히어로 줄자와 같은 자리)
+.m .landing--m .landing__axis--y { left: mvw(18.5); width: mvw(1.5); } // 왼쪽 줄자 기준선
+.m .landing--m .landing__tick--x { width: 1px; } // 위 눈금 두께
+.m .landing--m .landing__tick--y { height: 1px; } // 왼쪽 눈금 두께
+.m .landing--m .landing__tick--x.is-long { height: mvw(10); } // 긴 눈금 10
+.m .landing--m .landing__tick--x.is-short { height: mvw(5); } // 짧은 눈금 5
+.m .landing--m .landing__tick--y.is-long { width: mvw(10); } // 긴 눈금 10
+.m .landing--m .landing__tick--y.is-short { width: mvw(5); } // 짧은 눈금 5
+.m .landing--m .landing__line { background: rgba(0, 0, 0, 0.06); } // 격자선 색 (모바일 히어로와 같음)
+.m .landing--m .landing__line--v { top: mvw(20); width: 1px; } // 세로선 (원점 20부터 아래로)
+.m .landing--m .landing__line--h { left: mvw(20); height: 1px; } // 가로선 (원점 20부터 오른쪽으로)
+.m .landing--m .landing__origin-dot { left: mvw(16); top: mvw(16); width: mvw(8); height: mvw(8); background: $m-ink; } // 0, 0 원점 점 (모바일 히어로 점과 같은 자리)
+.m .landing--m .landing__axis-name { font-size: mvw(10); } // x · y 글자
+.m .landing--m .landing__axis-name--x { right: mvw(20); top: mvw(26); } // x 글자
+.m .landing--m .landing__axis-name--y { left: mvw(28); bottom: mvw(24); } // y 글자
+.m .landing--m .landing__meta { font-size: mvw(11); transform: translateY(#{mvw(6)}); } // 아래 글자
+.m .landing--m:not(.is-start) .landing__meta { transform: none; } // 나타난 뒤 제자리
+.m .landing--m .landing__meta--bl { left: mvw(24); bottom: mvw(24); } // 왼쪽 아래 frame 글자
+.m .landing--m .landing__meta--br { right: mvw(24); bottom: mvw(24); } // 오른쪽 아래 퍼센트
+.m .landing--m .landing__pct { font-size: mvw(20); } // 퍼센트 숫자
+.m .landing--m .landing__term { left: mvw(24); bottom: mvw(24); font-size: mvw(12); } // 개발자 터미널 줄
+.m .landing--m .landing__bar { height: 2px; } // 개발자 진행 막대
+
+@keyframes m-fin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } } // 아래에서 떠오르기 (목록·말풍선)
+@keyframes m-blink { 50% { opacity: 0; } } // 깜빡이기 (타자 커서)
+
+// ---------- 히어로 ----------
+.m-hs { // 두 모드를 겹쳐 담는 영역 (PC .hero-switch)
+  position: absolute; // 섹션 기준
+  inset: 0; // 꽉 채움
+  cursor: pointer; // 누를 수 있음
+  touch-action: pan-y; // 세로 스크롤은 브라우저가 처리
+  user-select: none; // 글자 선택 막음
+  -webkit-user-select: none; // 글자 선택 막음 (사파리)
+} // 영역 끝
+
+.m-hs__layer { position: absolute; inset: 0; z-index: 0; } // 화면 한 장 (z-index로 따로 쌓여서 바닥 화면 줄자·점이 원 위로 안 올라옴)
+.m-hs__layer--peek { z-index: 1; clip-path: circle(var(--r) at var(--cx) var(--cy)); pointer-events: none; } // 원 안에만 보이는 반대 모드 (PC와 같음)
+.m-hs__layer--peek .m-hero__tag { display: none; } // 개발자 화면의 원 안(디자이너 화면)에는 좌표 태그 안 보임
+.m-hs.is-expanding .m-hero__tag { opacity: 0; transition: none; } // 원이 커지는 동안 좌표 태그 바로 숨김 (PC와 같음)
+
+.m-hl { position: absolute; inset: 0; overflow: hidden; } // 히어로 한 장 공통
+.m-hl--designer { background: $paper; color: $m-ink; font-family: var(--font-designer); } // 디자이너 화면 (불투명 배경)
+.m-hl--developer { background: $ink; color: $paper; font-family: var(--font-developer); } // 개발자 화면 (불투명 배경)
+.m-hl--developer.is-ripple .m-dots { mask-image: radial-gradient(circle at var(--cx) var(--cy), transparent var(--ro, 0px), #000 var(--ro, 0px)); -webkit-mask-image: radial-gradient(circle at var(--cx) var(--cy), transparent var(--ro, 0px), #000 var(--ro, 0px)); } // 일렁이는 띠 안의 CSS 점은 가림 (캔버스가 대신 그림)
+.m-hero__ripple { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } // 일렁이는 점 캔버스
+
+.m-hero__dot { position: absolute; left: mvw(16); top: mvw(16); width: mvw(8); height: mvw(8); border-radius: 50%; background: $m-ink; z-index: 2; } // 0, 0 원점 점
+
+.m-hero__logo { // 로고
+  position: absolute; // 섹션 기준
+  left: mvw(50); // 왼쪽 50
+  top: mvw(110); // 위 110
+  font-size: mvw(24); // 24px
+  line-height: mvw(30); // 줄 높이 30
+  color: $blue; // 파랑
+} // 로고 끝
+
+.m-hero__vline { position: absolute; top: mvw(20); bottom: 0; width: 1px; background: $blue; pointer-events: none; } // 세로 가이드선
+.m-hero__hline { position: absolute; left: mvw(20); right: 0; height: 1px; background: $blue; pointer-events: none; } // 가로 가이드선
+
+.m-hero__tag { // 좌표 태그
+  position: absolute; // 섹션 기준
+  padding: 3px 7px; // 안쪽 여백
+  border-radius: 3px; // 살짝 둥글게
+  background: $blue; // 파랑
+  color: #FFFFFF; // 흰 글자
+  font-variant-numeric: tabular-nums; // 숫자 폭 고정 (흔들림 없음, 글꼴은 SUIT 그대로)
+  font-size: mvw(11); // 11px
+  white-space: pre; // 두 칸 띄어쓰기 유지
+  pointer-events: none; // 터치 통과
+} // 태그 끝
+
+.m-hero__cursor { position: absolute; left: mvw(50); top: mvw(155); font-size: mvw(12); line-height: mvw(15); color: $blue; } // 개발자 커서 좌표
+
+.m-hero__name { // 이름 묶음
+  position: absolute; // 섹션 기준
+  left: mvw(48); // 왼쪽 48
+  bottom: mvw(74); // 아래에서 74 (와이어프레임 마지막 격자선 - 120)
+  font-weight: 300; // 얇게
+  color: $m-ink; // 검정
+} // 이름 끝
+
+.m-hero__role { display: block; padding-left: 2px; font-size: mvw(28); line-height: mvw(30); } // 윗줄 DESIGNER
+.m-hero__big { display: flex; align-items: center; height: mvw(60); font-size: mvw(52); font-weight: 400; line-height: 1; } // 아랫줄 GAYOUNG
+.m-hero__ring { width: mvw(13); height: mvw(13); margin: mvw(22) 0 0 mvw(4); border: mvw(3) solid currentColor; border-radius: 50%; } // 이름 옆 작은 원
+
+.m-hero__hint { // 안내
+  position: absolute; // 섹션 기준
+  right: mvw(40); // 오른쪽 40
+  bottom: mvw(44); // 아래 44
+  font-family: $m-kr; // 한글 글꼴
+  font-size: mvw(11); // 11px
+  line-height: mvw(15); // 줄 높이 15
+  color: #6B6B6B; // 회색
+} // 안내 끝
+
+.m-hl--developer { // 개발자 히어로 글자
+  .m-hero__name { font-weight: 400; color: $white; } // 이름 밝게
+  .m-hero__role { font-size: mvw(26); } // DEVELOPER 26px
+  .m-hero__big { font-family: var(--font-designer); } // GAYOUNG은 SUIT
+  .m-hero__hint { font-family: var(--font-developer); color: #8A8D94; } // 안내 고정폭 회색
+} // 개발자 히어로 끝
+
+// ---------- 프로필 ----------
+.m-pf__big { position: absolute; margin: 0; white-space: nowrap; -webkit-background-clip: text; background-clip: text; color: transparent; } // 큰 그라데이션 글자 공통
+.m-pf__big--a { left: mvw(47); top: mvw(80); font-size: lh(30, 40); line-height: mvw(60); } // 큰 글자 A (위)
+.m-pf__big--b { right: mvw(40); top: lh(230, 290); line-height: mvw(30); } // 큰 글자 B (사진 아래쪽 오른편)
+.m-pf__label { position: absolute; left: mvw(50); top: lh(125, 155); z-index: 1; font-size: mvw(9); line-height: mvw(15); } // 사진 라벨
+.m-pf__photo { position: absolute; left: mvw(50); top: lh(140, 170); width: lh(90, 120); height: lh(120, 150); object-fit: cover; } // 증명사진
+.m-pf__name { position: absolute; left: lh(170, 180); top: lh(140, 170); } // 이름 (사진 오른쪽 30)
+.m-pf__ko { font-size: mvw(18); line-height: mvw(30); } // 한글 이름
+.m-pf__en { font-size: mvw(11); line-height: mvw(15); color: #6B6B6B; } // 영문 이름
+.m-pf__code { font-size: mvw(12); line-height: mvw(30); white-space: nowrap; span { color: $blue; } } // 개발자 이름 코드
+
+.m-pf__rows { position: absolute; left: mvw(50); right: mvw(40); top: lh(290, 350); } // 아코디언 묶음
+.m-pf__row { border-bottom: 1px solid $m-ink; } // 줄 아래 선
+.m-pf__head { display: flex; align-items: center; justify-content: space-between; width: 100%; height: mvw(45); padding: 0; border: none; background: none; text-align: left; } // 줄 제목 버튼
+.m-pf__title { font-size: mvw(15); transition: color 0.25s; } // 줄 제목
+.m-pf__row.is-open .m-pf__title { color: $blue; } // 열린 줄 제목 파랑
+.m-pf__preview { font-size: mvw(12); color: #333333; } // 미리보기
+.m-pf__items { padding-bottom: mvw(8); animation: m-fin 0.3s ease both; } // 항목 목록 (살짝 떠오름)
+.m-pf__item { display: flex; align-items: baseline; justify-content: space-between; height: lh(21, 24); font-size: mvw(13); } // 항목 한 줄
+.m-pf__date { font-size: mvw(11); color: #6B6B6B; } // 날짜
+.m-pf__item:has(.m-pf__icon, .m-pf__badge) { align-items: center; height: lh(26, 30); } // 스킬 줄은 아이콘 가운데 맞춤 + 조금 높게
+.m-pf__icon { width: mvw(14); height: mvw(21); object-fit: contain; } // 피그마 아이콘 (PC 26 × 39 비율)
+.m-pf__badge { display: inline-flex; align-items: center; justify-content: center; width: mvw(20); height: mvw(20); border-radius: mvw(4); font-family: var(--font-designer); font-size: mvw(10); font-weight: 700; } // 글자 배지 (PC와 같은 모양)
+.m-pf__badge--ai { background: #330000; color: #FF9A00; } // 일러스트레이터 색
+.m-pf__badge--ps { background: #001E36; color: #31A8FF; } // 포토샵 색
+.m-pf__badge--ae { background: #00005B; color: #9999FF; } // 애프터 이펙트 색
+
+.m-pf--designer { // 디자이너 프로필
+  .m-pf__big { font-weight: 300; } // 얇게
+  .m-pf__big--a { background-image: linear-gradient(90deg, #A9B4EA, #E3E5EC); } // 파랑 → 회색
+  .m-pf__big--b { font-size: lh(24, 26); background-image: linear-gradient(90deg, #E3E5EC, #A9B4EA); } // 회색 → 파랑
+  .m-pf__label { color: #444444; } // 라벨 회색
+} // 디자이너 프로필 끝
+
+.m-pf--developer { // 개발자 프로필
+  .m-pf__big--a { background-image: linear-gradient(90deg, #2B3B8F, #3A3D48 75%); } // 남색 → 회색
+  .m-pf__big--b { font-size: lh(22, 18); background-image: linear-gradient(90deg, #3A3D48, #2B3B8F); } // 회색 → 남색
+  .m-pf__label { color: #8A8D94; } // 라벨 회색
+  .m-pf__photo { background: #2A2B30; } // 사진 자리 어둡게
+  .m-pf__row { border-bottom-color: rgba($paper, 0.7); } // 줄 선 밝게
+  .m-pf__title { color: $paper; } // 제목 밝게
+  .m-pf__preview { color: rgba($paper, 0.75); } // 미리보기 흐리게
+  .m-pf__date { color: rgba($paper, 0.45); } // 날짜 흐리게
+  .m-pf__item > span:first-child { font-family: $m-kr; } // 한글 항목은 한글 글꼴
+} // 개발자 프로필 끝
+
+// ---------- 소개 ----------
+.m-about { padding: mvw(80) mvw(40) 0 mvw(50); } // 소개 여백
+.m-about__top { display: flex; align-items: center; justify-content: space-between; height: mvw(30); margin-bottom: mvw(30); } // 제목 줄
+.m-about__head { font-size: mvw(13); font-weight: 500; letter-spacing: 0.04em; } // ABOUT
+.m-about__langs { display: flex; gap: mvw(6); } // 언어 버튼 묶음
+.m-about__lang { min-width: mvw(42); height: mvw(28); padding: 0 mvw(12); border-radius: mvw(15); background: transparent; font-size: mvw(11); transition: background-color 0.25s, border-color 0.25s, color 0.25s; } // 언어 버튼
+.m-about__lang.is-on { border: 1px solid $blue; background: $blue; color: #FFFFFF; } // 고른 언어 파랑
+.m-about__text p { margin-bottom: mvw(8); } // 문장 사이 12
+.m-about__text .scramble__line, .m-about__text .reveal__line { margin-bottom: mvw(8); white-space: normal; } // 영어 한 줄 (PC와 달리 화면 폭에서 자동 줄바꿈, 문장 사이 8)
+.m-about__text .reveal__inner::after { inset: -1px mvw(-3); } // 파란 블록 (글자보다 살짝 크게, 모바일 크기)
+.m-about__text--ko { font-size: mvw(12); line-height: mvw(22); } // 한국어 14/24
+.m-about__text--en { font-size: mvw(12); line-height: mvw(22); } // 영어 13/22
+
+.m-about--designer { // 디자이너 소개
+  .m-about__head { color: $blue; } // 제목 파랑
+  .m-about__lang:not(.is-on) { border: 1px solid #C4C4C4; color: #333333; } // 안 고른 버튼
+  .m-about__text--en { color: #6B6B6B; } // 영어 회색
+} // 디자이너 소개 끝
+
+.m-about--developer { // 개발자 소개
+  .m-about__lang:not(.is-on) { border: 1px solid rgba($paper, 0.2); color: rgba($paper, 0.7); } // 안 고른 버튼
+  .m-about__text--ko { font-family: $m-kr; font-size: mvw(13); } // 한국어 한글 글꼴 13px
+  .m-about__text--en { font-size: mvw(12); line-height: 1.8; color: #9A9DA4; } // 영어 12px 회색
+} // 개발자 소개 끝
+
+// ---------- 프로젝트 (디자이너) ----------
+.m-pj__title { position: absolute; left: mvw(50); right: mvw(40); top: mvw(80); font-size: mvw(30); font-weight: 300; line-height: mvw(30); span { display: block; text-align: right; } } // MY / PROJECTS
+
+.m-pj__list { // 카드 가로 목록
+  position: absolute; // 섹션 기준
+  left: 0; right: 0; // 가로 꽉
+  top: lh(160, 190); // 카드 위치 (위 여백 10 포함)
+  height: mvw(215); // 카드 + 크기 태그 자리
+  gap: mvw(30); // 카드 사이 30
+  padding: mvw(10) mvw(40) 0 mvw(50); // 위 10 (선택 틀 자리) · 좌 50 · 우 40
+  scroll-padding-left: mvw(50); // 멈출 때 왼쪽 50
+  align-items: flex-start; // 위 정렬
+} // 목록 끝
+
+.m-pj__card { // 카드
+  position: relative; // 안쪽 요소 기준
+  width: mvw(300); // 300
+  height: mvw(169); // 169
+  background: #D9D9D9; // 이미지 전 회색
+  opacity: 0.55; // 지금 카드가 아니면 흐리게
+  transform: scale(0.94); // 지금 카드가 아니면 작게
+  transition: transform 0.35s, opacity 0.35s; // 바뀔 때 부드럽게
+  &.is-on { opacity: 1; transform: none; } // 지금 카드 또렷하게
+  > img { width: 100%; height: 100%; object-fit: cover; } // 썸네일
+  &.is-empty { background: transparent; } // 빈 프로젝트 안은 투명
+} // 카드 끝
+
+.m-pj__video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000000; } // 재생 영상
+
+.m-pj__play { // 재생 버튼
+  position: absolute; // 카드 기준
+  left: 50%; top: 50%; // 가운데
+  width: mvw(52); height: mvw(52); // 52px
+  margin: mvw(-26) 0 0 mvw(-26); // 정가운데
+  padding: 0; // 여백 없음
+  border: 1px solid rgba(255, 255, 255, 0.5); // 흰 테두리
+  border-radius: 50%; // 원
+  background: rgba(17, 17, 17, 0.55); // 반투명 검정
+  display: flex; align-items: center; justify-content: center; // 삼각형 가운데
+  svg { width: mvw(16); height: auto; } // 삼각형 크기
+  path { fill: #FFFFFF; } // 흰 삼각형
+  &:active { background: $blue; border-color: $blue; } // 누르는 동안 파랑
+} // 재생 버튼 끝
+
+.m-pj__next { position: absolute; inset: 0; border: 1px solid $blue; } // 빈 프로젝트 파란 선택 틀 (데스크톱처럼)
+.m-pj__plus { position: absolute; left: 50%; top: 50%; width: mvw(30); height: mvw(30); transform: translate(-50%, -50%); } // 가운데 + 자리
+.m-pj__plus::before, .m-pj__plus::after { content: ''; position: absolute; left: 50%; top: 50%; background: $blue; transform: translate(-50%, -50%); } // + 선 공통
+.m-pj__plus::before { width: 100%; height: 1px; } // 가로선
+.m-pj__plus::after { width: 1px; height: 100%; } // 세로선
+
+.m-pj__frame { position: absolute; inset: mvw(-5); border: 1px solid $blue; pointer-events: none; } // 지금 카드 선택 틀
+.m-pj__h { position: absolute; width: mvw(7); height: mvw(7); background: #FFFFFF; border: 1px solid $blue; } // 모서리 네모
+.m-pj__h--tl { left: mvw(-4); top: mvw(-4); } // 왼쪽 위
+.m-pj__h--tr { right: mvw(-4); top: mvw(-4); } // 오른쪽 위
+.m-pj__h--bl { left: mvw(-4); bottom: mvw(-4); } // 왼쪽 아래
+.m-pj__h--br { right: mvw(-4); bottom: mvw(-4); } // 오른쪽 아래
+
+.m-pj__info { position: absolute; left: mvw(50); right: mvw(40); top: lh(380, 410); } // 정보 묶음
+.m-pj__name { font-size: mvw(18); font-weight: 400; line-height: mvw(30); } // 제목
+.m-pj__sum { font-size: mvw(13); line-height: mvw(21); color: #333333; } // 소개
+.m-pj__tools { margin-top: mvw(15); font-size: mvw(12); line-height: mvw(18); } // 툴 (Figma / Adobe Photoshop / …)
+.m-pj__period { margin-top: mvw(15); font-size: mvw(11); line-height: mvw(15); color: #6B6B6B; } // 기간
+.m-pj__dots { position: absolute; left: mvw(50); bottom: mvw(44); display: flex; gap: mvw(6); } // 점 표시
+.m-pj__dots span { width: mvw(18); height: 2px; background: #C4C4C4; transition: background-color 0.3s; } // 점 (막대)
+.m-pj__dots span.is-on { background: $blue; } // 지금 카드 파랑
+
+// ---------- 프로젝트 (개발자) ----------
+.m-dv__wrap { position: absolute; inset: 0; transition: transform 0.8s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.8s, filter 0.8s; } // 목록 영역
+.m-dv__wrap.is-back { transform: translateY(-30px) scale(0.88); opacity: 0.35; filter: blur(2px); pointer-events: none; } // 시트가 열리면 뒤로 물러남
+.m-dv__title { position: absolute; left: 0; right: 0; top: mvw(80); text-align: center; font-size: mvw(20); font-weight: 400; line-height: mvw(30); span { color: $blue; } } // {MY PROJECTS}
+
+.m-dv__list { // 카드 가로 목록
+  position: absolute; // 섹션 기준
+  left: 0; right: 0; // 가로 꽉
+  top: lh(110, 140); // 위치
+  height: mvw(210); // 높이
+  gap: mvw(12); // 카드 사이 12
+  padding: mvw(30) mvw(70) mvw(30) mvw(80); // 안쪽 여백
+  scroll-padding-left: mvw(80); // 멈출 때 왼쪽 80
+  align-items: center; // 세로 가운데
+  perspective: 800px; // 원근
+} // 목록 끝
+
+.m-dv__card { width: mvw(240); height: mvw(150); padding: 0; overflow: hidden; border: 1px solid rgba($paper, 0.1); border-radius: 4px; background: $m-panel; transform-origin: 50% 50%; img { width: 100%; height: 100%; object-fit: cover; } } // 카드
+.m-dv__info { position: absolute; left: mvw(50); right: mvw(40); top: lh(320, 350); } // 정보 묶음
+.m-dv__name { font-size: mvw(16); line-height: mvw(30); } // 제목
+.m-dv__stack { font-size: mvw(11); line-height: mvw(15); color: rgba($paper, 0.55); } // 기술
+.m-dv__open { margin-top: mvw(15); height: mvw(45); padding: 0 mvw(18); border: 1px solid rgba($paper, 0.2); border-radius: mvw(23); background: transparent; font-size: mvw(12); transition: background-color 0.25s, border-color 0.25s; &:active { background: $blue; border-color: $blue; } } // 열기 버튼
+.m-dv__hint { position: absolute; left: mvw(50); bottom: mvw(44); font-size: mvw(11); letter-spacing: 0.08em; color: rgba($paper, 0.45); transition: opacity 0.4s; } // 안내 (위 선 없음)
+.m-dv__wrap.is-back .m-dv__hint { opacity: 0; } // 시트가 열리면 숨김
+
+.m-sheet { // 상세 시트
+  position: absolute; // 섹션 기준
+  left: mvw(8); right: mvw(8); // 좌우 8
+  top: mvw(80); bottom: 0; // 위 80부터 아래 끝까지 (상단 메뉴 버튼 아래)
+  z-index: 10; // 목록 위
+  display: flex; // 윗줄 + 본문
+  flex-direction: column; // 세로
+  border: 1px solid rgba($paper, 0.1); // 옅은 테두리
+  border-bottom: none; // 아래 테두리 없음
+  border-radius: 14px 14px 0 0; // 위만 둥글게
+  background: $m-panel; // 패널 색
+  color: $paper; // 밝은 글자
+  visibility: hidden; // 닫힘
+  transform: translateY(105%); // 아래로 숨김
+  transition: transform 0.6s cubic-bezier(0.5, 0, 0.75, 0.3), visibility 0s 0.6s; // 내려갈 때
+  &.is-open { visibility: visible; transform: none; transition: transform 0.8s cubic-bezier(0.3, 0.7, 0.2, 1); } // 올라올 때
+} // 시트 끝
+
+.m-sheet__bar { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: mvw(52); padding: 0 mvw(10); border-bottom: 1px solid rgba($paper, 0.08); } // 윗줄 (왼쪽 · 가운데 · 오른쪽)
+.m-sheet__side { display: flex; align-items: center; min-width: 0; } // 양옆 칸
+.m-sheet__side--end { justify-content: flex-end; } // 오른쪽 칸은 오른쪽 끝
+.m-sheet__view { height: mvw(30); padding: 0 mvw(11); border: 1px solid rgba($paper, 0.2); border-radius: mvw(15); background: transparent; font-size: mvw(11); white-space: nowrap; transition: background-color 0.25s, border-color 0.25s; &:active { background: $blue; border-color: $blue; } } // 코드/영상 버튼
+.m-sheet__nav { display: flex; align-items: center; min-width: 0; } // 가운데 묶음
+.m-sheet__arrow { width: mvw(28); height: mvw(44); padding: 0; border: none; background: none; font-size: mvw(18); color: rgba($paper, 0.6); &:active { color: $blue; } } // 화살표 (경로와 같은 색, 누르면 파랑)
+.m-sheet__crumb { max-width: mvw(140); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: mvw(11); color: rgba($paper, 0.6); } // 경로
+.m-sheet__close { width: mvw(32); height: mvw(32); padding: 0; border: 1px solid rgba($paper, 0.2); border-radius: 50%; background: none; font-size: mvw(14); transition: background-color 0.25s, border-color 0.25s; &:active { background: $blue; border-color: $blue; } } // 닫기 (코드 버튼과 같은 반응)
+
+.m-sheet__body { flex: 1; min-height: 0; padding: mvw(14) mvw(16) mvw(40); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } } // 본문 (스크롤바 숨김)
+
+.m-sheet__media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #0F1012; } // 영상 칸
+.m-sheet__media img { width: 100%; height: 100%; object-fit: cover; } // 썸네일
+.m-sheet__media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; } // 영상
+.m-sheet__play { position: absolute; left: 50%; top: 50%; width: mvw(52); height: mvw(52); margin: mvw(-26) 0 0 mvw(-26); padding: 0; border: none; border-radius: 50%; background: $blue; display: flex; align-items: center; justify-content: center; svg { width: mvw(16); height: auto; } path { fill: $paper; } } // 파란 재생 버튼
+
+.m-sheet__code { overflow: hidden; border: 1px solid rgba($paper, 0.08); border-radius: 6px; background: $ink; } // 코드 칸
+.m-sheet__empty { padding: mvw(14); font-size: mvw(11); color: rgba($paper, 0.5); } // 불러오는 중 / 없음
+.m-sheet__tabs { background: #1B1C1F; } // 파일 탭 줄
+.m-sheet__tab { height: mvw(34); padding: 0 mvw(12); border: none; background: transparent; font-size: mvw(11); white-space: nowrap; color: rgba($paper, 0.5); &.is-on { background: $ink; color: $paper; box-shadow: inset 0 2px 0 $blue; } } // 파일 탭
+.m-sheet__src { max-height: mvw(320); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } } // 코드 (길면 안에서 스크롤)
+.m-sheet__desc { padding: mvw(12); border-top: 1px solid rgba($paper, 0.08); } // 설명
+
+.m-sheet { // 시트 안 코드리뷰 크기 (데스크톱 vw 값을 모바일 크기로)
+  .rv-code { padding: mvw(10) 0; font-size: mvw(11); line-height: 1.8; } // 코드 11px
+  .rv-line { gap: mvw(10); padding-right: mvw(12); } // 줄 간격
+  .rv-num { width: mvw(24); } // 번호 칸
+  .rv-desc { font-size: mvw(12); line-height: 1.7; } // 설명 12px
+  .rv-h1 { margin: 0 0 mvw(6); font-size: mvw(16); } // 큰 제목
+  .rv-h2 { margin: mvw(10) 0 mvw(4); font-size: mvw(13); } // 소제목
+  .rv-li { padding-left: mvw(14); } // 목록 들여쓰기
+  .rv-gap { height: mvw(8); } // 빈 줄
+  .rv-desc code { padding: 0 mvw(4); } // 인라인 코드
+} // 코드리뷰 크기 끝
+
+.m-sheet__title { margin-top: mvw(18); font-size: mvw(18); font-weight: 500; line-height: 1.2; } // 제목
+.m-sheet__sum { margin-top: mvw(10); font-family: $m-kr; font-size: mvw(13); line-height: 1.65; color: rgba($paper, 0.72); } // 소개
+.m-sheet__chips { display: flex; flex-wrap: wrap; gap: mvw(6); margin-top: mvw(12); span { padding: 2px mvw(9); border: 1px solid rgba($paper, 0.18); border-radius: mvw(11); font-size: mvw(11); color: rgba($paper, 0.8); } } // 기술 칩
+.m-sheet__meta { margin-top: mvw(16); font-size: mvw(11); > div { display: flex; padding: mvw(8) 0; border-top: 1px solid rgba($paper, 0.1); } span:first-child { width: mvw(60); flex: none; color: rgba($paper, 0.5); } } // 기간·역할
+.m-sheet__links { display: flex; gap: mvw(8); margin-top: mvw(10); } // 링크 묶음
+.m-sheet__link { display: inline-flex; align-items: center; height: mvw(36); padding: 0 mvw(14); border: 1px solid rgba($paper, 0.18); border-radius: 3px; font-size: mvw(11); color: $paper; text-decoration: none; &:active { border-color: rgba($paper, 0.5); } } // github (얇은 선)
+.m-sheet__link--main { border-color: $blue; background: $blue; &:active { border-color: $paper; } } // site (파랑)
+.m-sheet__built { margin: mvw(22) 0 mvw(4); font-size: mvw(11); color: rgba($paper, 0.5); } // what I built
+.m-sheet__row { display: flex; gap: mvw(10); padding: mvw(8) 0; border-top: 1px solid rgba($paper, 0.1); font-family: $m-kr; font-size: mvw(12); line-height: 1.6; color: rgba($paper, 0.85); span:first-child { color: $blue; } } // 주요 내용 한 줄
+
+// ---------- 연락처 (디자이너) ----------
+.m-ct__area { position: absolute; inset: 0; } // 탭 영역
+.m-ct__title { position: absolute; left: mvw(35); top: mvw(80); z-index: 2; font-size: mvw(30); font-weight: 300; line-height: mvw(30); span { display: block; padding-left: mvw(105); } } // CONTACT / WITH ME
+.m-ct__card { position: absolute; left: mvw(50); top: lh(170, 200); z-index: 2; width: mvw(300); padding: 0 mvw(15); border-radius: 6px; background: #FFFFFF; } // 연락처 카드
+.m-ct__head { display: flex; align-items: center; justify-content: space-between; height: mvw(45); border-bottom: 1px solid #E4E4E4; font-size: mvw(14); span:last-child { font-size: mvw(11); color: #767676; } } // 카드 윗줄
+.m-ct__row { display: flex; align-items: center; gap: mvw(10); height: mvw(60); border-bottom: 1px solid #EFEFEF; &:last-child { border-bottom: none; } } // 카드 줄
+.m-ct__txt { flex: 1; min-width: 0; } // 글자 묶음
+.m-ct__k { font-size: mvw(11); line-height: mvw(15); color: #767676; } // 이름
+.m-ct__v { margin-top: 2px; font-size: mvw(13); line-height: mvw(20); overflow-wrap: anywhere; } // 값
+.m-ct__copy { flex: none; height: mvw(30); padding: 0 mvw(12); border: 1px solid #DADADA; border-radius: 4px; background: #FFFFFF; font-size: mvw(11); color: #555555; transition: border-color 0.2s, color 0.2s; &:active { border-color: $blue; color: $blue; } } // 복사 버튼
+.m-ct__hint { position: absolute; left: mvw(25); bottom: mvw(44); z-index: 2; font-family: $m-kr; font-size: mvw(11); line-height: mvw(15); color: #767676; } // 안내
+
+.m-pin { position: absolute; z-index: 3; pointer-events: none; animation: m-pin 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both; } // 핀 자리 (살짝 튀며 나타남)
+.m-pin__n { position: absolute; left: 0; top: mvw(-28); width: mvw(28); height: mvw(28); display: flex; align-items: center; justify-content: center; border-radius: mvw(14) mvw(14) mvw(14) 2px; background: $blue; color: #FFFFFF; font-size: mvw(12); } // 말풍선 모양 번호
+.m-pin__bubble { position: absolute; top: mvw(-32); left: mvw(34); padding: mvw(7) mvw(10); border: 1px solid #D2D2D2; border-radius: 6px; background: #FFFFFF; font-family: $m-kr; font-size: mvw(12); color: $blue; white-space: nowrap; text-decoration: none; pointer-events: auto; &.is-left { left: auto; right: mvw(4); } } // 행동 말풍선 (오른쪽 끝이면 왼쪽으로)
+
+@keyframes m-pin { from { opacity: 0; transform: translateY(-8px) scale(0.8); } to { opacity: 1; transform: none; } } // 핀 나타남
+
+// ---------- 연락처 (개발자) ----------
+.m-cd { position: absolute; left: mvw(10); right: mvw(40); top: mvw(80); } // 코드 영역
+.m-cd__line { position: relative; display: flex; align-items: flex-start; min-height: mvw(30); &.is-big { min-height: mvw(60); } } // 코드 한 줄
+.m-cd__num { position: relative; flex: none; width: mvw(40); height: mvw(30); padding: 0 mvw(10) 0 0; border: none; background: none; text-align: right; font-size: mvw(11); color: rgba($paper, 0.35); &.is-on { color: $paper; } } // 줄 번호 버튼
+.m-cd__line.is-big .m-cd__num { margin-top: mvw(15); } // 큰 줄 번호 아래로
+.m-cd__dot { position: absolute; left: mvw(4); top: mvw(11); width: mvw(8); height: mvw(8); border-radius: 50%; background: #E51400; } // 빨간 중단점
+.m-cd__guide { flex: none; align-self: stretch; width: 1px; margin: 0 mvw(12) 0 mvw(4); background: #3B3F49; } // 들여쓰기 안내선
+.m-cd__code { flex: 1; min-width: 0; padding-top: mvw(6); font-size: mvw(12); line-height: mvw(18); overflow-wrap: anywhere; } // 코드 글자
+.m-cd__line.is-big .m-cd__code { padding-top: mvw(15); font-size: mvw(22); line-height: mvw(30); } // 큰 줄 (connect ZERO;)
+.m-cd__caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -3px; background: #F5B84A; animation: m-blink 1s step-end infinite; } // 타자 커서
+.m-cd__copy { flex: none; height: mvw(24); margin-top: mvw(3); padding: 0 mvw(8); border: 1px solid rgba($paper, 0.15); border-radius: 3px; background: none; font-size: mvw(11); color: rgba($paper, 0.6); transition: border-color 0.2s, color 0.2s; &:active { border-color: $blue; color: $paper; } } // 복사 버튼
+.m-cd__bubble { position: absolute; left: mvw(44); top: mvw(-30); z-index: 2; padding: mvw(6) mvw(10); border: 1px solid rgba($paper, 0.15); border-radius: 4px; background: $m-panel; font-size: mvw(11); color: #6F88FF; white-space: nowrap; text-decoration: none; animation: m-fin 0.25s ease both; } // 중단점 말풍선
+
+.m-c--cm { color: #6A9955; } // 주석 초록
+.m-c--kw { color: #569CD6; } // 키워드 파랑
+.m-c--vr { color: #4FC1FF; } // 변수 하늘
+.m-c--pr { color: #9CDCFE; } // 속성 연하늘
+.m-c--st { color: #CE9178; } // 문자열 주황
+.m-c--br { color: #DA70D6; } // 괄호 보라
+.m-c--fn { color: #7D95FF; } // 함수 연보라
+.m-c--z { color: $blue; } // ZERO 파랑
+.m-c--tx { color: $paper; } // 기호 밝은 회색
+
+// ---------- 안내 글자 · 맨 위로 ----------
+.m-toast { // 잠깐 뜨는 안내
+  position: absolute; // 전체 기준
+  left: 50%; // 가로 가운데
+  bottom: mvw(117); // 아래 117
+  z-index: 50; // 위
+  padding: mvw(8) mvw(14); // 안쪽 여백
+  border-radius: mvw(16); // 알약 모양
+  font-size: mvw(12); // 12px
+  white-space: nowrap; // 한 줄
+  opacity: 0; // 평소 숨김
+  transform: translateX(-50%); // 정가운데
+  transition: opacity 0.3s; // 부드럽게
+  pointer-events: none; // 터치 통과
+  &.is-on { opacity: 1; } // 보일 때
+} // 안내 끝
+
+.m--designer .m-toast { background: $m-ink; color: #FFFFFF; } // 디자이너 안내 검정
+.m--developer .m-toast { border: 1px solid rgba($paper, 0.15); background: $m-panel; color: #6F88FF; } // 개발자 안내 패널
+
+.m-top { // 맨 위로 버튼
+  position: absolute; // 전체 기준
+  right: mvw(40); // 오른쪽 40
+  bottom: mvw(44); // 아래 44
+  z-index: 30; // 내용 위
+  width: mvw(45); height: mvw(45); // 45px
+  display: flex; align-items: center; justify-content: center; // 화살표 가운데
+  border: 1.5px solid $blue; // 파란 테두리
+  border-radius: 50%; // 원
+  opacity: 0; // 히어로에서는 숨김
+  visibility: hidden; // 히어로에서는 못 누름
+  transition: opacity 0.3s, visibility 0.3s; // 부드럽게
+  svg { width: mvw(16); height: auto; } // 화살표 크기
+  path { stroke: $blue; stroke-width: 1.5; fill: none; } // 파란 화살표
+  &.is-on { opacity: 1; visibility: visible; } // 히어로 밖에서 보임
+} // 맨 위로 끝
+
+.m:has(.m-sheet.is-open) .m-top { opacity: 0; visibility: hidden; } // 상세 시트가 열리면 맨 위로 버튼 숨김
+
+.m--designer .m-top { background: rgba($paper, 0.85); } // 디자이너 배경 살짝
+.m--developer .m-top { background: rgba($ink, 0.85); } // 개발자 배경 살짝
+
+// ---------- 푸터 ----------
+.m-foot { position: relative; display: flex; flex-direction: column; height: 100%; padding: mvw(80) mvw(40) mvw(36) mvw(50); border-top: 1px solid rgba($m-ink, 0.14); } // 푸터 (화면 한 장 꽉, 위는 상단 메뉴 아래부터)
+.m-foot__logo { margin-left: mvw(-4); font-size: mvw(110); font-weight: 200; line-height: 0.82; letter-spacing: -0.03em; } // 큰 ZERO (화면 폭을 거의 채움, 얇게)
+.m-foot__nav { margin-top: auto; border-top: 1px solid rgba($m-ink, 0.14); } // 섹션 목록
+.m-foot__item { display: grid; grid-template-columns: mvw(60) 1fr auto; align-items: center; height: mvw(52); border-bottom: 1px solid rgba($m-ink, 0.14); font-size: mvw(13); letter-spacing: 0.06em; text-decoration: none; transition: color 0.25s; &.is-on { color: $blue; } } // 한 줄 (좌표 · 이름 · 화살표)
+.m-foot__coord { font-size: mvw(10); letter-spacing: 0; color: #8A8A8A; } // 좌표
+.m-foot__item.is-on .m-foot__coord { color: $blue; } // 지금 섹션 좌표 파랑
+.m-foot__arrow { font-size: mvw(13); transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); } // 화살표
+.m-foot__item:active .m-foot__arrow { transform: translate(2px, -2px); } // 누르면 화살표가 살짝 튀어나감
+.m-foot__bottom { display: flex; justify-content: space-between; margin-top: mvw(28); font-size: mvw(10); letter-spacing: 0.06em; color: #6B6B6B; } // 아래 줄 (저작권 · 부제)
+
+.m--developer { // 개발자 푸터
+  .m-foot, .m-foot__nav, .m-foot__item { border-color: rgba($paper, 0.12); } // 옅은 선
+  .m-foot__logo { font-weight: 300; font-size: mvw(118); letter-spacing: -0.04em; } // 고정폭 큰 ZERO
+  .m-foot__coord { color: rgba($paper, 0.35); font-family: var(--font-developer); } // 좌표 흐리게 (개발자만 고정폭)
+  .m-foot__copy { color: #6A9955; } // 주석 초록
+  .m-foot__sub { color: rgba($paper, 0.45); } // 부제 흐리게
+} // 개발자 푸터 끝
+
+// ---------- 애니메이션 줄이기 ----------
+@media (prefers-reduced-motion: reduce) { // 움직임 줄이기 설정
+  .m-cd__caret, .m-pin, .m-pf__items, .m-cd__bubble, .m-menu__toggle.is-flip .m-menu__knob { animation: none; } // 애니메이션 끔
+  .m-menu, .m-sheet, .m-sheet.is-open, .m-dv__wrap, .m-pj__card { transition: none; } // 전환 끔
+} // 줄이기 끝

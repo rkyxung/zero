@@ -10,7 +10,7 @@ import { useReplay } from '../../lib/useReplay.js';
 // 이메일 주소 (핀 말풍선 링크에도 사용)
 const MAIL = 'kimgy071928@gmail.com';
 // 연락처 카드 줄 (피그마 Group 149: Phone / Email / Github)
-const ROWS = [
+export const ROWS = [
   // 전화번호
   { label: 'Phone', value: '010-6202-5991' },
   // 이메일
@@ -20,9 +20,9 @@ const ROWS = [
 // 줄 끝
 ];
 // 핀 최대 개수 (10개, 넘으면 가장 오래된 핀부터 사라짐)
-const MAX_PINS = 10;
+export const MAX_PINS = 10;
 // 코멘트 말풍선 종류 (핀을 꽂을 때마다 셋 중 하나가 랜덤으로 뜸)
-const ACTIONS = [
+export const ACTIONS = [
   // 전화 걸기
   { text: '가영에게 전화하기 →', href: 'tel:010-6202-5991' },
   // 메일 보내기

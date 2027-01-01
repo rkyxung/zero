@@ -10,7 +10,7 @@ import { useReplay } from '../../lib/useReplay.js';
 import figmaIcon from '../../assets/images/figma.png';
 
 // 프로필 표 내용 (와이어프레임 PROF 데이터 그대로)
-const ROWS = [
+export const ROWS = [
   // 학력
   { title: 'Education', items: [
     // 대학교
@@ -77,7 +77,7 @@ const DEV_SKILLS = { title: 'Skills', items: [
 ] };
 
 // 개발자 표: 학력·자격증·활동은 같고 Skills 줄만 개발 기술로 바꿈
-const DEV_ROWS = ROWS.map((row) => (row.title === 'Skills' ? DEV_SKILLS : row));
+export const DEV_ROWS = ROWS.map((row) => (row.title === 'Skills' ? DEV_SKILLS : row));
 
 // 티커가 다음 항목으로 넘어가는 간격 (넘어가는 0.9초 + 머무는 1.0초 / 예전: 0.5초 + 1.2초)
 const TICK_MS = 1900;

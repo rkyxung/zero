@@ -10,7 +10,7 @@ import ScrambleText from '../components/Profile/ScrambleText.jsx';
 import BlockRevealText from '../components/Profile/BlockRevealText.jsx';
 
 // 모드별 글 내용 (피그마 Profile_designer 108:7654 / Profile_developer 108:7768 그대로)
-const COPY = {
+export const COPY = {
   // 디자이너
   designer: {
     // 한국어 소개 (줄마다)

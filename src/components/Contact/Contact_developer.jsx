@@ -14,7 +14,7 @@ const PHONE = '010-6202-5991';
 // 깃허브 주소
 const GITHUB = 'https://github.com/rkyxung';
 // 중단점 말풍선이 하는 일 3가지 (href: 링크 / text: 말풍선 글자 / external: 새 탭으로 열기)
-const ACTIONS = {
+export const ACTIONS = {
   // 전화 걸기
   tel: { href: `tel:${PHONE}`, text: 'ZERO에게 전화 걸기' },
   // 메일 보내기
@@ -30,7 +30,7 @@ const TYPE_MS = 37;
 
 // 코드 줄 목록 (피그마 Contact_developer 108:7423)
 // parts: [색 이름, 글자] 조각들 / top: 피그마 줄 위치 / big: 40px 큰 줄 / indent: 들여쓰기 / copy: 복사할 글자
-const LINES = [
+export const LINES = [
   // 01: 주석
   { top: 155, parts: [['cm', '// contact with me']] },
   // 02: connect ZERO; (큰 글씨)
